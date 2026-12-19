@@ -1,4 +1,4 @@
-# Gold Journal — offline phone app (PWA)
+# Intraday Intelligence — Gold Journal, offline phone app (PWA)
 
 XAUUSD trading journal. Saara data phone ke browser storage me rehta hai (koi server nahi).
 

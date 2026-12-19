@@ -1,4 +1,4 @@
-/* Gold Journal — app logic. Data localStorage key: goldJournal_v1 */
+/* Intraday Intelligence (Gold Journal) — app logic. Data localStorage key: goldJournal_v1 */
 const KEY = 'goldJournal_v1';
 const DEF = {
   settings: {balance: 1000, riskPct: 1, dailyLossPct: 3, maxTrades: 3, contract: 100, minRR: 2},
@@ -220,7 +220,7 @@ more(){
     <button class="btn ghost" id="bkCsv">Trades Excel/CSV me Export</button>
     <button class="btn ghost" id="bkImp">Backup Restore karo</button><input type="file" id="bkFile" accept=".json,application/json" hidden>
     <button class="btn danger" id="wipe">Saara Data Delete</button></div>
-  <div class="small" style="text-align:center;margin:10px 0">Gold Journal · offline · data aapke phone me</div>`;
+  <div class="small" style="text-align:center;margin:10px 0">Intraday Intelligence · Gold Journal · offline · data aapke phone me</div>`;
   document.querySelectorAll('[data-c]').forEach(c => c.onchange = () => { const id = c.dataset.c; S.checks.done = c.checked ? [...new Set([...S.checks.done, id])] : S.checks.done.filter(x=>x!==id); save(); });
   $('#saveSet').onclick = () => {
     const out = []; let bad = false;
