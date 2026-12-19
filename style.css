@@ -73,19 +73,19 @@ header h1 small{display:block;font-size:11px;color:var(--mut);font-weight:500;le
 .seg button.on{background:rgba(212,175,55,.18);color:var(--gold)}
 
 /* ---------- Calculator (Position size / Profit) ---------- */
-:root{--acc:#2EE66B;--acc-tx:#06140C;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Roboto Mono",monospace}
+:root{--acc:#D4AF37;--acc-tx:#111;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Roboto Mono",monospace}
 .acc{color:var(--acc)}
 .ctabs{display:flex;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:5px;margin:2px 0 14px}
 .ctabs button{flex:1;border:0;background:none;color:var(--mut);font-size:16px;font-weight:700;padding:13px 8px;border-radius:999px}
-.ctabs button.on{background:var(--acc);color:var(--acc-tx);box-shadow:0 0 22px rgba(46,230,107,.35)}
+.ctabs button.on{background:linear-gradient(135deg,var(--gold2),var(--gold));color:var(--acc-tx);box-shadow:0 0 22px rgba(212,175,55,.35)}
 .clab{font-size:14px;color:#C9D1E0;font-weight:600;margin:16px 2px 8px}
 .lrow{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-top:16px}
 .lrow .clab{margin:0 2px 10px}
 .ptog{display:inline-flex;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px;margin-bottom:6px;flex:none}
 .ptog button{border:0;background:none;color:var(--mut);font:600 14px var(--mono);padding:9px 14px;border-radius:999px;min-width:50px}
-.ptog button.on{background:var(--acc);color:var(--acc-tx)}
+.ptog button.on{background:linear-gradient(135deg,var(--gold2),var(--gold));color:var(--acc-tx)}
 .pair{position:relative;display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 16px}
-.pair .badge{width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,#1FB873,#0B7A52);display:grid;place-items:center;font-weight:800;font-size:15px;color:#fff;flex:none}
+.pair .badge{width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,var(--gold2),var(--gold));display:grid;place-items:center;font-weight:800;font-size:15px;color:#111;flex:none}
 .pair .pt{flex:1;min-width:0}
 .pair .pt b{display:block;font:700 18px var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pair .pt span{font-size:13px;color:var(--mut)}
@@ -97,7 +97,7 @@ header h1 small{display:block;font-size:11px;color:var(--mut);font-weight:500;le
 .fld input:focus{border:0;outline:none}
 .fld input::placeholder{color:#5F6A80}
 .fld .suf{font:500 14px var(--mono);color:var(--mut);padding:0 8px;white-space:nowrap}
-.ib{width:40px;height:40px;border-radius:50%;border:0;background:rgba(46,230,107,.12);color:var(--acc);font:700 17px Georgia,serif;flex:none}
+.ib{width:40px;height:40px;border-radius:50%;border:0;background:rgba(212,175,55,.14);color:var(--acc);font:700 17px Georgia,serif;flex:none}
 .infobox{background:var(--card2);border-radius:12px;padding:10px 12px;font-size:13px;color:var(--mut);margin-top:8px;line-height:1.5}
 .hint{font-size:12.5px;color:var(--mut);margin:7px 4px 0;min-height:0}
 .hint:empty{display:none}
@@ -105,7 +105,7 @@ header h1 small{display:block;font-size:11px;color:var(--mut);font-weight:500;le
 .more{display:block;background:none;border:0;color:var(--acc);font-weight:600;font-size:14px;padding:16px 2px 0}
 .cbar{position:fixed;left:0;right:0;bottom:calc(58px + env(safe-area-inset-bottom));z-index:5;display:flex;gap:10px;padding:14px;max-width:720px;margin:0 auto;background:linear-gradient(rgba(14,17,23,0),var(--bg) 30%)}
 .cbtn{flex:1;border:0;border-radius:999px;padding:17px;font-size:17px;font-weight:700;background:#1C2136;color:#6B7488;transition:background .15s}
-.cbtn.ready{background:var(--acc);color:var(--acc-tx);box-shadow:0 0 22px rgba(46,230,107,.3)}
+.cbtn.ready{background:linear-gradient(135deg,var(--gold2),var(--gold));color:var(--acc-tx);box-shadow:0 0 22px rgba(212,175,55,.3)}
 .rbtn{border:1px solid var(--line);background:var(--card);color:var(--tx);border-radius:999px;padding:17px 26px;font-size:17px;font-weight:700}
 #cRes{scroll-margin-top:80px}
 .res{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-top:18px}
