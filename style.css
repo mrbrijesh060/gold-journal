@@ -125,3 +125,12 @@ body.calcmode main{padding-bottom:calc(175px + env(safe-area-inset-bottom))}
 .ckcard.flash{box-shadow:0 0 0 2px var(--gold)}
 .fab.locked{background:var(--card2);color:var(--mut);box-shadow:none;border:1px solid var(--line)}
 .fab.locked::after{content:'🔒';position:absolute;right:-4px;top:-6px;font-size:17px}
+
+/* ---------- Daily review: mood emojis ---------- */
+.moods{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.moods button{display:flex;flex-direction:column;align-items:center;gap:5px;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:10px 2px 8px;color:var(--mut);transition:transform .12s,background .12s}
+.moods .me{font-size:28px;line-height:1;filter:grayscale(.7);opacity:.7}
+.moods .ml{font-size:11px;line-height:1.2;text-align:center}
+.moods button.on{border-color:var(--gold);background:rgba(212,175,55,.14);color:var(--gold);transform:scale(1.06)}
+.moods button.on .me{filter:none;opacity:1}
+.mood-e{font-size:17px;margin-left:4px}

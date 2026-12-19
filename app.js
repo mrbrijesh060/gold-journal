@@ -150,6 +150,11 @@ const r2 = v => String(+(+v).toFixed(2));
 const ptog = (id, opts, val) => `<div class="ptog" id="${id}">${opts.map(([v, l]) => `<button type="button" data-v="${v}" class="${v === val ? 'on' : ''}">${l}</button>`).join('')}</div>`;
 function bindTog(id, cb){ document.querySelectorAll(`#${id} button`).forEach(b => b.onclick = () => { if(b.classList.contains('on')) return; document.querySelectorAll(`#${id} button`).forEach(x => x.classList.remove('on')); b.classList.add('on'); cb(b.dataset.v); }); }
 
+/* Daily Review mood: emoji scale. Purane 1-10 number bhi emoji me dikhte hain (1-2 😡 ... 9-10 😄) */
+const MOODS = [['angry','😡'],['stress','😟'],['ok','😐'],['good','🙂'],['great','😄']];
+const moodKey = m => { if(!m) return ''; if(MOODS.some(([k]) => k === m)) return m; const n = num(m); return n == null ? '' : MOODS[Math.min(4, Math.max(0, Math.ceil(n / 2) - 1))][0]; };
+const moodEmoji = m => (MOODS.find(([k]) => k === moodKey(m)) || ['', ''])[1];
+
 const VIEWS = {
 home(){
   const c = closed(), cs = c.map(calc);
@@ -341,7 +346,7 @@ calc(){
 review(){
   const days = [...S.days].sort((a,b)=>b.date.localeCompare(a.date));
   $('#view').innerHTML = `<button class="btn" id="newDay">${t('review_new')}</button><div style="height:12px"></div>` +
-    (days.length ? days.map(d => { const st = dayStats(d.date); return `<div class="trade" data-d="${d.date}"><div style="flex:1;min-width:0"><b>${fmtDate(d.date)}</b><div class="small" style="margin-top:3px">${esc(d.bias||'')} ${d.lesson?'· '+esc(d.lesson):''}</div></div><div style="text-align:right"><b class="${cls(st.net)}">${usd(st.net,true)}</b><div class="small">${st.n} ${t('th_trades')}${d.mood?' · '+t('mood')+' '+esc(d.mood):''}</div></div></div>`; }).join('')
+    (days.length ? days.map(d => { const st = dayStats(d.date); return `<div class="trade" data-d="${d.date}"><div style="flex:1;min-width:0"><b>${fmtDate(d.date)}</b>${d.mood ? ` <span class="mood-e">${moodEmoji(d.mood)}</span>` : ''}<div class="small" style="margin-top:3px">${esc(d.bias||'')} ${d.lesson?'· '+esc(d.lesson):''}</div></div><div style="text-align:right"><b class="${cls(st.net)}">${usd(st.net,true)}</b><div class="small">${st.n} ${t('th_trades')}</div></div></div>`; }).join('')
       : `<div class="empty">${t('review_empty')}</div>`);
   $('#newDay').onclick = () => dayForm(S.days.find(d=>d.date===today()) || {date: today()});
   document.querySelectorAll('[data-d]').forEach(e => e.onclick = () => dayForm(S.days.find(d=>d.date===e.dataset.d)));
@@ -461,15 +466,16 @@ function dayForm(d){
     <div class="small" style="margin-top:8px">${t('this_day')}: <b>${st.n}</b> ${t('th_trades')} · <b class="${cls(st.net)}">${usd(st.net,true)}</b></div>
     <label>${t('key_levels')}</label><input id="dK" value="${esc(d.levels||'')}" placeholder="PDH / PDL / Asian H-L">
     <label>${t('plan')}</label><textarea id="dP">${esc(d.plan||'')}</textarea>
-    <label>${t('mood_l')}</label><input id="dM" inputmode="numeric" value="${esc(d.mood||'')}">
+    <label>${t('mood_l')}</label><div class="moods" id="dM">${MOODS.map(([k, e]) => `<button type="button" data-m="${k}" class="${moodKey(d.mood) === k ? 'on' : ''}" aria-label="${t('mood_' + k)}"><span class="me">${e}</span><span class="ml">${t('mood_' + k)}</span></button>`).join('')}</div>
     <label>${t('good')}</label><textarea id="dG">${esc(d.good||'')}</textarea>
     <label>${t('bad')}</label><textarea id="dW">${esc(d.bad||'')}</textarea>
     <label>${t('lesson')}</label><textarea id="dL">${esc(d.lesson||'')}</textarea>
     <label>${t('focus')}</label><textarea id="dF">${esc(d.focus||'')}</textarea>
     <button class="btn" id="dSave">${t('save')}</button>
     ${S.days.some(x=>x.date===d.date)?`<button class="btn danger" id="dDel">${t('del_review')}</button>`:''}`);
+  document.querySelectorAll('#dM button').forEach(b => b.onclick = () => { const on = b.classList.contains('on'); document.querySelectorAll('#dM button').forEach(x => x.classList.remove('on')); if(!on) b.classList.add('on'); });
   $('#dSave').onclick = () => {
-    const n = {date: $('#dD').value, bias: $('#dB').value, levels: $('#dK').value, plan: $('#dP').value, mood: $('#dM').value, good: $('#dG').value, bad: $('#dW').value, lesson: $('#dL').value, focus: $('#dF').value};
+    const n = {date: $('#dD').value, bias: $('#dB').value, levels: $('#dK').value, plan: $('#dP').value, mood: $('#dM button.on') ? $('#dM button.on').dataset.m : '', good: $('#dG').value, bad: $('#dW').value, lesson: $('#dL').value, focus: $('#dF').value};
     if(!n.date) return toast(t('t_date_req'));
     S.days = S.days.filter(x => x.date !== d.date && x.date !== n.date); S.days.push(n); save(); closeSheet(); toast(t('t_review_saved')); VIEWS[cur]();
   };

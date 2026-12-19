@@ -38,7 +38,7 @@ en: {
   yes: 'YES', no: 'NO', buy: 'BUY', sell: 'SELL', risk: 'Risk', rr: 'R:R', net_pnl: 'Net P&L',
   risk_over: 'Risk is above this account\'s {0}% ({1})!', rr_min: 'R:R is below the minimum 1:{0}.',
   t_need: 'Date, Entry and Lots are required', t_need_sl: 'Stop Loss is required — no trade without a stop loss!', t_trade_saved: 'Trade saved', c_del_trade: 'Delete this trade?', t_deleted: 'Deleted',
-  review_title: 'Daily Review', bias: 'Market Bias', this_day: 'This day', key_levels: 'Key Levels', plan: 'Today\'s Plan (before market)', mood_l: 'Mood (1-10)',
+  review_title: 'Daily Review', bias: 'Market Bias', this_day: 'This day', key_levels: 'Key Levels', plan: 'Today\'s Plan (before market)', mood_l: 'Mood today',
   good: 'What went well', bad: 'What went wrong', lesson: 'Today\'s Lesson', focus: 'Focus for tomorrow', del_review: 'Delete Review', t_date_req: 'Date is required', t_review_saved: 'Review saved', c_del_review: 'Delete this review?',
   risk_by: 'Risk by', r_amt: 'Amount $', r_pct: '% of balance', risk_amt_l: 'Risk amount ($)', risk_pct_l: 'Risk (% of balance)',
   eq_pct: '= {0}% of balance', eq_amt: '= {0} risk', calc_need_risk: 'Enter how much you want to risk.',
@@ -58,6 +58,7 @@ en: {
   check_need: 'Tick “Before every trade” first ({0}/{1} done).', entry_reset: 'Unticks again after each new trade, so tick it before every trade.',
   pre_lock: 'Do this first — once a day, before you start trading.', pre_ready: 'Daily preparation done.', pre_first: 'Also finish Daily preparation above to unlock the + button.',
   pre_need: 'Complete Daily preparation first ({0}/{1} done).',
+  mood_angry: 'Angry', mood_stress: 'Stressed', mood_ok: 'Neutral', mood_good: 'Good', mood_great: 'Great',
   locale: 'en-IN'
 },
 hi: {
@@ -97,7 +98,7 @@ hi: {
   yes: 'हाँ', no: 'नहीं', buy: 'BUY', sell: 'SELL', risk: 'रिस्क', rr: 'R:R', net_pnl: 'नेट P&L',
   risk_over: 'रिस्क इस अकाउंट के {0}% ({1}) से ज़्यादा है!', rr_min: 'R:R न्यूनतम 1:{0} से कम है।',
   t_need: 'तारीख, एंट्री और लॉट ज़रूरी हैं', t_need_sl: 'स्टॉप लॉस ज़रूरी है — बिना SL ट्रेड नहीं!', t_trade_saved: 'ट्रेड सेव हो गई', c_del_trade: 'यह ट्रेड डिलीट करें?', t_deleted: 'डिलीट हो गई',
-  review_title: 'डेली रिव्यू', bias: 'मार्केट बायस', this_day: 'इस दिन', key_levels: 'की लेवल्स', plan: 'आज का प्लान (मार्केट से पहले)', mood_l: 'मूड (1-10)',
+  review_title: 'डेली रिव्यू', bias: 'मार्केट बायस', this_day: 'इस दिन', key_levels: 'की लेवल्स', plan: 'आज का प्लान (मार्केट से पहले)', mood_l: 'आज का मूड',
   good: 'क्या अच्छा हुआ', bad: 'क्या गलती हुई', lesson: 'आज की सीख', focus: 'कल का फ़ोकस', del_review: 'रिव्यू डिलीट करें', t_date_req: 'तारीख ज़रूरी है', t_review_saved: 'रिव्यू सेव हो गया', c_del_review: 'यह रिव्यू डिलीट करें?',
   risk_by: 'रिस्क किस हिसाब से', r_amt: 'राशि $', r_pct: 'बैलेंस का %', risk_amt_l: 'रिस्क राशि ($)', risk_pct_l: 'रिस्क (बैलेंस का %)',
   eq_pct: '= बैलेंस का {0}%', eq_amt: '= {0} रिस्क', calc_need_risk: 'कितना रिस्क लेना है, वह डालें।',
@@ -117,6 +118,7 @@ hi: {
   check_need: 'पहले “हर ट्रेड से पहले” पर टिक करें ({0}/{1} पूरी)।', entry_reset: 'हर नई ट्रेड के बाद फिर से खाली हो जाती है, इसलिए हर ट्रेड से पहले टिक करें।',
   pre_lock: 'यह पहले करें — दिन में एक बार, ट्रेडिंग शुरू करने से पहले।', pre_ready: 'दिन की तैयारी पूरी।', pre_first: '+ बटन खोलने के लिए ऊपर दिन की तैयारी भी पूरी करें।',
   pre_need: 'पहले दिन की तैयारी पूरी करें ({0}/{1} पूरी)।',
+  mood_angry: 'गुस्सा', mood_stress: 'तनाव', mood_ok: 'ठीक-ठाक', mood_good: 'अच्छा', mood_great: 'बढ़िया',
   locale: 'hi-IN'
 }
 };
