@@ -113,3 +113,15 @@ header h1 small{display:block;font-size:11px;color:var(--mut);font-weight:500;le
 .res .bigv{font:800 34px var(--mono);margin:4px 0 2px}
 .res .bigv small{font-size:16px;color:var(--mut);font-weight:600;margin-left:8px}
 body.calcmode main{padding-bottom:calc(175px + env(safe-area-inset-bottom))}
+
+/* ---------- Home: daily checklist + locked new-trade button ---------- */
+.ckhead{display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;background:none;border:0;padding:0 0 4px;color:inherit;text-align:left;cursor:pointer}
+.ckt{font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.8px;font-weight:600}
+.ckcount{font:700 15px var(--mono);color:var(--gold);white-space:nowrap}
+.ckcard.ok .ckcount{color:var(--grn)}
+.ckcard.ok .bar i{background:var(--grn)}
+.cksub{font-size:12.5px;color:var(--gold);font-weight:600;margin:14px 0 2px;text-transform:uppercase;letter-spacing:.6px}
+.ckcard{transition:box-shadow .3s}
+.ckcard.flash{box-shadow:0 0 0 2px var(--gold)}
+.fab.locked{background:var(--card2);color:var(--mut);box-shadow:none;border:1px solid var(--line)}
+.fab.locked::after{content:'🔒';position:absolute;right:-4px;top:-6px;font-size:17px}

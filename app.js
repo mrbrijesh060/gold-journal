@@ -103,9 +103,35 @@ function renderSwitch(){
   $('#accSel').value = S.sel;
 }
 $('#accSel').onchange = e => { S.sel = e.target.value; save(); VIEWS[cur](); };
-function go(v){ cur = v; document.body.classList.toggle('calcmode', v === 'calc'); document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); $('#fab').style.display = (v==='home'||v==='trades') ? '' : 'none'; VIEWS[v](); window.scrollTo(0,0); }
+function go(v){ cur = v; document.body.classList.toggle('calcmode', v === 'calc'); document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); $('#fab').style.display = (v==='home'||v==='trades') ? '' : 'none'; CL_OPEN = false; VIEWS[v](); updateFab(); window.scrollTo(0,0); }
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => go(b.dataset.v));
-$('#fab').onclick = () => tradeForm();
+/* ---------- Daily checklist: Home par; poori hone tak + (nayi trade) band ---------- */
+let CL_OPEN = false;
+function todayChecks(){ if(S.checks.date !== today()){ S.checks = {date: today(), done: []}; save(); } return S.checks; }
+const checkGroups = () => [[t('check_pre'), S.lists.checkPre], [t('check_entry'), S.lists.checkEntry]];
+function checkState(){
+  const d = todayChecks().done, ids = checkGroups().flatMap(([, items], gi) => items.map((_, i) => gi + '-' + i));
+  const n = ids.filter(id => d.includes(id)).length; return {n, total: ids.length, ok: n >= ids.length};
+}
+function updateFab(){ $('#fab').classList.toggle('locked', !checkState().ok); }
+function checklistCard(){
+  const k = checkState(), d = S.checks.done, open = !k.ok || CL_OPEN;
+  return `<div class="card ckcard ${k.ok ? 'ok' : ''}" id="ckCard">
+    <button type="button" class="ckhead" id="ckHead"><span class="ckt">☑ ${t('today_check')}</span><span class="ckcount">${k.n}/${k.total}${k.ok ? ' ✓' : ''} ▾</span></button>
+    <div class="bar"><i style="width:${k.total ? k.n / k.total * 100 : 100}%"></i></div>
+    <div class="small ${k.ok ? 'pos' : ''}" style="margin-top:8px">${k.ok ? t('check_ready') : t('check_lock')}</div>
+    <div id="ckBody" ${open ? '' : 'hidden'}>${checkGroups().map(([h, items], gi) => `<div class="cksub">${h}</div>` + items.map((it, i) => { const id = gi + '-' + i;
+      return `<label class="chk" style="margin:0;color:var(--tx);font-size:14.5px"><input type="checkbox" data-c="${id}" ${d.includes(id) ? 'checked' : ''}><span>${esc(it)}</span></label>`; }).join('')).join('')}
+      <div class="small" style="margin-top:8px">${t('check_reset')}</div></div></div>`;
+}
+$('#view').addEventListener('change', e => { const c = e.target.closest('[data-c]'); if(!c) return; const id = c.dataset.c, d = todayChecks().done;
+  S.checks.done = c.checked ? [...new Set([...d, id])] : d.filter(x => x !== id); save(); CL_OPEN = true; $('#ckCard').outerHTML = checklistCard(); updateFab(); });
+$('#view').addEventListener('click', e => { if(!e.target.closest('#ckHead')) return; const b = $('#ckBody'); CL_OPEN = b.hidden; b.hidden = !CL_OPEN; });
+$('#fab').onclick = () => {
+  const k = checkState(); if(k.ok) return tradeForm();
+  toast(t('check_need', k.n, k.total)); if(cur !== 'home') go('home');
+  const c = $('#ckCard'); if(c){ $('#ckBody').hidden = false; c.scrollIntoView({behavior: 'smooth', block: 'start'}); c.classList.add('flash'); setTimeout(() => c.classList.remove('flash'), 1400); }
+};
 
 function group(list, key){
   const m = {};
@@ -155,6 +181,7 @@ home(){
   const mrows = Object.entries(months).sort((a,b)=>b[0].localeCompare(a[0])).slice(0,12);
   $('#view').innerHTML = `
   ${alert}
+  ${checklistCard()}
   <div class="card"><h3>${t('today')} — ${fmtDate(today())}${S.sel==='all'?` · <span class="${cls(tdAll.net)}">${usd(tdAll.net,true)}</span>`:''}</h3>${todayCards}</div>
   ${n ? `
   <div class="card"><h3>${t('overall')}</h3>
@@ -319,12 +346,8 @@ review(){
   document.querySelectorAll('[data-d]').forEach(e => e.onclick = () => dayForm(S.days.find(d=>d.date===e.dataset.d)));
 },
 more(){
-  if(S.checks.date !== today()){ S.checks = {date: today(), done: []}; save(); }
-  const CHECKLIST = [[t('check_pre'), S.lists.checkPre], [t('check_entry'), S.lists.checkEntry]];
   $('#view').innerHTML = `<div class="card"><h3>Language / भाषा</h3>${langSeg()}</div>` +
-  CHECKLIST.map(([h, items], gi) => `<div class="card"><h3>☑ ${h}</h3>${items.map((it,i)=>{const id=gi+'-'+i;return `<label class="chk" style="margin:0;color:var(--tx);font-size:14.5px"><input type="checkbox" data-c="${id}" ${S.checks.done.includes(id)?'checked':''}><span>${esc(it)}</span></label>`}).join('')}</div>`).join('') +
-  `<div class="small" style="margin:-4px 2px 12px">${t('check_reset')}</div>
-  <div class="card"><h3>${t('golden')}</h3>${S.lists.rules.map(r=>`<div class="row" style="justify-content:flex-start">⚡ ${esc(r)}</div>`).join('')}</div>
+  `<div class="card"><h3>${t('golden')}</h3>${S.lists.rules.map(r=>`<div class="row" style="justify-content:flex-start">⚡ ${esc(r)}</div>`).join('')}</div>
   <div class="card"><h3>${t('accounts')}</h3>
     ${S.accounts.map((a,i)=>`<div style="border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px" data-acc="${a.id}">
       <label style="margin-top:0">${t('acc_name', i+1)}</label><input data-k="name" value="${esc(a.name)}">
@@ -349,7 +372,6 @@ more(){
     <button class="btn danger" id="wipe">${t('wipe')}</button></div>
   <div class="small" style="text-align:center;margin:10px 0">${t('footer')}</div>`;
   bindLang();
-  document.querySelectorAll('[data-c]').forEach(c => c.onchange = () => { const id = c.dataset.c; S.checks.done = c.checked ? [...new Set([...S.checks.done, id])] : S.checks.done.filter(x=>x!==id); save(); });
   $('#saveSet').onclick = () => {
     const out = []; let bad = false;
     document.querySelectorAll('[data-acc]').forEach(box => { const o = {id: box.dataset.acc}; box.querySelectorAll('[data-k]').forEach(inp => { const k = inp.dataset.k; if(k==='name') o.name = inp.value.trim() || 'Account'; else { const v = num(inp.value); if(v==null || v<=0) bad = true; o[k] = v; } }); out.push(o); });
@@ -425,7 +447,8 @@ function tradeForm(tr){
     if(!n.date || num(n.entry)==null || num(n.lots)==null) return toast(t('t_need'));
     if(num(n.sl)==null) return toast(t('t_need_sl'));
     const i = S.trades.findIndex(x=>x.id===n.id); if(i>=0) S.trades[i] = n; else S.trades.push(n);
-    save(); closeSheet(); toast(t('t_trade_saved')); VIEWS[cur]();
+    if(isNew) S.checks.done = todayChecks().done.filter(id => !id.startsWith('1-'));
+    save(); closeSheet(); toast(t('t_trade_saved')); VIEWS[cur](); updateFab();
   };
   if(!isNew) $('#tDel').onclick = () => { if(confirm(t('c_del_trade'))){ S.trades = S.trades.filter(x=>x.id!==tr.id); save(); closeSheet(); toast(t('t_deleted')); VIEWS[cur](); } };
 }
