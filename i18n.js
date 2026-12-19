@@ -17,7 +17,6 @@ en: {
   empty_trades: 'No trades yet.<br>Tap <b class="gold">+</b> to add a trade.',
   open: 'OPEN', rules_broken: 'rules broken', lot: 'lot',
   calc_title: 'Lot Size Calculator', account: 'Account', entry_price: 'Entry Price', stop_loss: 'Stop Loss', target_opt: 'Target (optional)', risk_usd: 'Risk $', risk_usd_pct: 'Risk $ ({0}%)',
-  calc_note: 'Lots = Risk $ ÷ (SL $ move × {0} oz). 1 pip = $0.10 price move, so 50 pips = $5 move. If your broker shows "points", 10 points = 1 pip.',
   calc_enter: 'Enter entry and stop loss.', lot_size: 'Lot Size', sl_too_big: 'Stop loss is too wide — even 0.01 lot exceeds your risk. Skip this trade.',
   sl_pips: 'SL pips', actual_risk: 'Actual risk', profit_tp: 'Profit if target hits', rr_low: 'R:R is below {0} — skip as per your rules.',
   review_new: '+ Write today\'s review', review_empty: 'Every day, write your plan before the market and your lesson after.', mood: 'mood',
@@ -49,10 +48,11 @@ en: {
   sl_move: 'SL $ move', per_001: 'Risk per 0.01 lot', place_sl: 'Place SL at', place_tp: 'Place TP at',
   tab_size: 'Position size', tab_profit: 'Profit', risk_amount: 'Risk amount', enter_value: 'Enter value', enter_distance: 'Enter distance',
   calculate: 'Calculate', reset: 'Reset', use_default: 'Use account default: {0}', calc_fill: 'Fill in the fields first.',
-  pip_info: '1 pip = $0.10 price move (50 pips = $5.00 move). If your broker shows points, 10 points = 1 pip. This account: {0} oz per lot.',
+  pip_info: '1 pip = ${0} price move, so {1} pips = $1.00 move (4150.00 → 4151.00). At 0.01 lot, {1} pips = {3} profit or loss. This account: {2} oz per lot. Change the pip count in {4}.',
   entry_target: 'Entry & target (optional)', price_move: 'Price move', open_price: 'Open price', close_price: 'Close price',
   lots_u: 'lots', oz_eq: '= {0} oz of gold', move_fmt: '{0} pips · {1} move', pl_move: 'Profit / loss for this move', pl_result: 'Profit / loss',
   of_bal: '% of balance', per_001_pl: 'Per 0.01 lot',
+  pips_usd: 'Pips in a $1 move (all accounts)', pips_usd_note: 'Now: $1 move (4150.00 → 4151.00) = {0} pips, so 1 pip = ${1}.',
   locale: 'en-IN'
 },
 hi: {
@@ -71,7 +71,6 @@ hi: {
   empty_trades: 'कोई ट्रेड नहीं।<br><b class="gold">+</b> दबाकर ट्रेड जोड़ें।',
   open: 'खुली', rules_broken: 'नियम तोड़े', lot: 'लॉट',
   calc_title: 'लॉट साइज़ कैलकुलेटर', account: 'अकाउंट', entry_price: 'एंट्री प्राइस', stop_loss: 'स्टॉप लॉस', target_opt: 'टारगेट (वैकल्पिक)', risk_usd: 'रिस्क $', risk_usd_pct: 'रिस्क $ ({0}%)',
-  calc_note: 'लॉट = रिस्क $ ÷ (SL $ मूव × {0} oz)। 1 पिप = $0.10 प्राइस मूव, यानी 50 पिप्स = $5 मूव। अगर ब्रोकर "पॉइंट्स" दिखाता है तो 10 पॉइंट्स = 1 पिप।',
   calc_enter: 'एंट्री और स्टॉप लॉस डालें।', lot_size: 'लॉट साइज़', sl_too_big: 'स्टॉप लॉस बहुत बड़ा है — 0.01 लॉट भी आपके रिस्क से ज़्यादा है। यह ट्रेड छोड़ दें।',
   sl_pips: 'SL पिप्स', actual_risk: 'असली रिस्क', profit_tp: 'टारगेट हिट पर प्रॉफिट', rr_low: 'R:R {0} से कम है — नियम के अनुसार छोड़ दें।',
   review_new: '+ आज का रिव्यू लिखें', review_empty: 'हर दिन मार्केट से पहले प्लान और बाद में सीख लिखें।', mood: 'मूड',
@@ -103,10 +102,11 @@ hi: {
   sl_move: 'SL $ मूव', per_001: '0.01 लॉट पर रिस्क', place_sl: 'SL यहाँ लगाएँ', place_tp: 'TP यहाँ लगाएँ',
   tab_size: 'पोज़िशन साइज़', tab_profit: 'प्रॉफिट', risk_amount: 'रिस्क राशि', enter_value: 'वैल्यू डालें', enter_distance: 'दूरी डालें',
   calculate: 'कैलकुलेट करें', reset: 'रीसेट', use_default: 'अकाउंट डिफ़ॉल्ट लगाएँ: {0}', calc_fill: 'पहले फ़ील्ड भरें।',
-  pip_info: '1 पिप = $0.10 प्राइस मूव (50 पिप्स = $5.00 मूव)। अगर ब्रोकर पॉइंट्स दिखाता है तो 10 पॉइंट्स = 1 पिप। इस अकाउंट में: {0} oz प्रति लॉट।',
+  pip_info: '1 पिप = ${0} प्राइस मूव, यानी {1} पिप्स = $1.00 मूव (4150.00 → 4151.00)। 0.01 लॉट पर {1} पिप्स = {3} प्रॉफिट या लॉस। इस अकाउंट में: {2} oz प्रति लॉट। पिप्स की गिनती {4} में बदलें।',
   entry_target: 'एंट्री और टारगेट (वैकल्पिक)', price_move: 'प्राइस मूव', open_price: 'ओपन प्राइस', close_price: 'क्लोज़ प्राइस',
   lots_u: 'लॉट', oz_eq: '= {0} oz गोल्ड', move_fmt: '{0} पिप्स · {1} मूव', pl_move: 'इस मूव पर प्रॉफिट / लॉस', pl_result: 'प्रॉफिट / लॉस',
   of_bal: 'बैलेंस का %', per_001_pl: '0.01 लॉट पर',
+  pips_usd: '$1 मूव में पिप्स (सभी अकाउंट)', pips_usd_note: 'अभी: $1 मूव (4150.00 → 4151.00) = {0} पिप्स, यानी 1 पिप = ${1}।',
   locale: 'hi-IN'
 }
 };

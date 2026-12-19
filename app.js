@@ -2,7 +2,7 @@
    Saara dikhne wala text i18n.js me hai (English + Hindi). */
 const KEY = 'goldJournal_v1';
 const DEF = {
-  settings: {balance: 1000, riskPct: 1, dailyLossPct: 3, maxTrades: 3, contract: 100, minRR: 2},
+  settings: {balance: 1000, riskPct: 1, dailyLossPct: 3, maxTrades: 3, contract: 100, minRR: 2, pipsPerUsd: 100},
   lists: {
     setups: ['Breakout','Pullback / Retest','Order Block','FVG','Liquidity Sweep','Premium / Discount','Asian Range Breakout','News Spike Fade','Reversal','Other'],
     sessions: ['Asian','London','New York','London-NY Overlap'],
@@ -35,6 +35,9 @@ function load(){
   return st;
 }
 function save(){ localStorage.setItem(KEY, JSON.stringify(S)); }
+/* Pips: user ki ginti — $1 ka price move = 100 pips (1 pip = $0.01). More → Accounts me badal sakte hain. */
+const PPD = () => +S.settings.pipsPerUsd > 0 ? +S.settings.pipsPerUsd : 100;
+const pipUsd = () => { const v = 1 / PPD(); return v >= 0.01 ? v.toFixed(2) : String(+v.toPrecision(3)); };
 
 /* ---------- language ---------- */
 const L_ = () => I18N[S.lang] ? S.lang : 'en';
@@ -71,10 +74,10 @@ function calc(tr){
   const r = {};
   r.risk = (e!=null && sl!=null && lots!=null) ? Math.abs(e-sl)*lots*cs : null;
   r.rr = (e!=null && sl!=null && tp!=null && e!==sl) ? Math.abs(tp-e)/Math.abs(e-sl) : null;
-  r.slPips = (e!=null && sl!=null) ? Math.abs(e-sl)*10 : null;
+  r.slPips = (e!=null && sl!=null) ? Math.abs(e-sl)*PPD() : null;
   const dir = tr.dir === 'SELL' ? -1 : 1;
   r.open = x == null;
-  r.pips = (e!=null && x!=null) ? (x-e)*dir*10 : null;
+  r.pips = (e!=null && x!=null) ? (x-e)*dir*PPD() : null;
   r.gross = (e!=null && x!=null && lots!=null) ? (x-e)*dir*lots*cs : null;
   r.net = r.gross == null ? null : r.gross - c;
   r.R = (r.net!=null && r.risk) ? r.net/r.risk : null;
@@ -197,7 +200,7 @@ calc(){
   const ini = ((w.length > 1 ? w[0][0] + w[1][0] : (w[0] || '').slice(0, 2)) || 'AC').toUpperCase();
   const unit = m => m === 'pips' ? 'pips' : 'USD';
   const fld = (id, val, suf, ph, info) => `<div class="fld"><input id="${id}" inputmode="decimal" autocomplete="off" placeholder="${ph}" value="${esc(val)}"><span class="suf">${suf}</span>${info ? `<button type="button" class="ib" data-info="${info}" aria-label="Info">i</button>` : ''}</div>` +
-    (info ? `<div class="infobox" id="${info}" hidden>${t('pip_info', A.contract)}</div>` : '');
+    (info ? `<div class="infobox" id="${info}" hidden>${t('pip_info', pipUsd(), PPD(), A.contract, usd(0.01 * A.contract), t('nav_more') + ' → ' + t('accounts'))}</div>` : '');
   const sizeForm = () => `
     <div class="lrow"><div class="clab">${t('risk_amount')}</div>${ptog('cRM', [['pct','%'], ['amt','USD']], P.risk)}</div>
     ${fld('cR', CV.risk, P.risk === 'amt' ? 'USD' : '%', t('enter_value'))}
@@ -232,14 +235,14 @@ calc(){
   const v = id => { const e = $('#' + id); return e ? num(e.value) : null; };
   const saveInputs = () => [['cR','risk'], ['cSL','sl'], ['cE','e'], ['cTP','tp'], ['pL','lots'], ['pD','pd'], ['pO','open'], ['pC','close']].forEach(([id, k]) => { const e = $('#' + id); if(e) CV[k] = e.value; });
   const sizeData = () => {
-    const rv = v('cR'), slv = v('cSL'), tv = v('cTP'), f = P.sl === 'pips' ? 0.1 : 1;
+    const rv = v('cR'), slv = v('cSL'), tv = v('cTP'), f = P.sl === 'pips' ? 1 / PPD() : 1;
     return {r: rv > 0 ? (P.risk === 'amt' ? rv : A.balance * rv / 100) : null, dist: slv > 0 ? slv * f : null,
             tpd: P.more && tv > 0 ? tv * f : null, e: P.more ? v('cE') : null};
   };
   const profitData = () => {
     const lots = v('pL'); if(!(lots > 0)) return null;
     if(P.pm === 'price'){ const o = v('pO'), c = v('pC'); return (o == null || c == null) ? null : {lots, mv: (c - o) * (P.dir === 'SELL' ? -1 : 1), signed: true}; }
-    const d = v('pD'); return d > 0 ? {lots, mv: P.pm === 'pips' ? d * 0.1 : d, signed: false} : null;
+    const d = v('pD'); return d > 0 ? {lots, mv: P.pm === 'pips' ? d / PPD() : d, signed: false} : null;
   };
   const ready = () => { if(P.tab === 'size'){ const d = sizeData(); return d.r != null && d.dist != null; } return profitData() != null; };
   const showRes = () => {
@@ -252,7 +255,7 @@ calc(){
         <div class="small">${t('oz_eq', r2(lots * cs))}</div>
         ${lots <= 0 ? `<div class="alert bad" style="margin:10px 0 0">${t('sl_too_big')}</div>` : ''}
         <div class="row" style="margin-top:8px"><span>${t('risk')}</span><b class="neg">${usd(act)} <span class="mut">(${r2(act / A.balance * 100)}%)</span></b></div>
-        <div class="row"><span>${t('stop_loss')}</span><b>${t('move_fmt', r2(d.dist * 10), '$' + d.dist.toFixed(2))}</b></div>
+        <div class="row"><span>${t('stop_loss')}</span><b>${t('move_fmt', r2(d.dist * PPD()), '$' + d.dist.toFixed(2))}</b></div>
         <div class="row"><span>${t('per_001')}</span><b>${usd(0.01 * d.dist * cs)}</b></div>`;
       if(rr != null) h += `<div class="row"><span>R:R</span><b class="${rr < minRR ? 'neg' : ''}">1:${rr.toFixed(2)}</b></div><div class="row"><span>${t('profit_tp')}</span><b class="pos">${usd(lots * d.tpd * cs)}</b></div>`;
       if(d.e != null) h += `<div class="row"><span>${t('place_sl')} (${P.dir})</span><b class="neg">${(P.dir === 'SELL' ? d.e + d.dist : d.e - d.dist).toFixed(2)}</b></div>` +
@@ -265,7 +268,7 @@ calc(){
       const d = profitData(), pl = d.mv * d.lots * cs, mv = Math.abs(d.mv);
       box.innerHTML = `<div class="res"><div class="k">${d.signed ? t('pl_result') : t('pl_move')}</div>
         <div class="bigv ${d.signed ? cls(pl) : 'acc'}">${d.signed ? usd(pl, true) : '±' + usd(pl)}</div>
-        <div class="row" style="margin-top:8px"><span>${t('price_move')}</span><b>${t('move_fmt', r2(mv * 10), '$' + mv.toFixed(2))}</b></div>
+        <div class="row" style="margin-top:8px"><span>${t('price_move')}</span><b>${t('move_fmt', r2(mv * PPD()), '$' + mv.toFixed(2))}</b></div>
         <div class="row"><span>${t('of_bal')}</span><b class="${d.signed ? cls(pl) : ''}">${r2(Math.abs(pl) / A.balance * 100)}%</b></div>
         <div class="row"><span>${t('per_001_pl')}</span><b>${usd(mv * 0.01 * cs)}</b></div></div>`;
     }
@@ -280,14 +283,14 @@ calc(){
     const sw = (id, fn) => bindTog(id, m => { saveInputs(); fn(m); save(); renderForm(); });
     if(P.tab === 'size'){
       sw('cRM', m => { const x = num(CV.risk); if(x > 0) CV.risk = m === 'pct' ? r2(x / A.balance * 100) : r2(A.balance * x / 100); P.risk = m; });
-      sw('cSM', m => { ['sl','tp'].forEach(k => { const x = num(CV[k]); if(x > 0) CV[k] = r2(m === 'usd' ? x / 10 : x * 10); }); P.sl = m; });
+      sw('cSM', m => { ['sl','tp'].forEach(k => { const x = num(CV[k]); if(x > 0) CV[k] = r2(m === 'usd' ? x / PPD() : x * PPD()); }); P.sl = m; });
       bindTog('cDir', d => { P.dir = d; save(); refresh(); });
       $('#cDef').onclick = () => { $('#cR').value = P.risk === 'amt' ? r2(L.risk) : String(A.riskPct); refresh(); };
       $('#cMore').onclick = () => { saveInputs(); P.more = !P.more; save(); renderForm(); };
     } else {
       sw('pM', m => {
-        if(P.pm !== 'price' && m !== 'price'){ const x = num(CV.pd); if(x > 0) CV.pd = r2(m === 'usd' ? x / 10 : x * 10); }
-        else if(P.pm === 'price'){ const o = num(CV.open), c = num(CV.close); if(o != null && c != null && o !== c) CV.pd = r2(Math.abs(c - o) * (m === 'pips' ? 10 : 1)); }
+        if(P.pm !== 'price' && m !== 'price'){ const x = num(CV.pd); if(x > 0) CV.pd = r2(m === 'usd' ? x / PPD() : x * PPD()); }
+        else if(P.pm === 'price'){ const o = num(CV.open), c = num(CV.close); if(o != null && c != null && o !== c) CV.pd = r2(Math.abs(c - o) * (m === 'pips' ? PPD() : 1)); }
         P.pm = m; });
       bindTog('pDir', d => { P.dir = d; save(); refresh(); });
     }
@@ -322,6 +325,8 @@ more(){
       ${S.accounts.length>1?`<button class="btn danger" style="padding:9px;font-size:14px;margin-top:10px" data-delacc="${a.id}">${t('remove_acc')}</button>`:''}</div>`).join('')}
     <button class="btn ghost" id="addAcc">${t('add_acc')}</button>
     <label>${t('min_rr')}</label><input id="sQ" inputmode="decimal" value="${S.settings.minRR}">
+    <label>${t('pips_usd')}</label><input id="sPP" inputmode="decimal" value="${PPD()}">
+    <div class="small" id="sPPn" style="margin-top:6px">${t('pips_usd_note', PPD(), pipUsd())}</div>
     <div class="small" style="margin-top:8px">${t('oz_note')}</div>
     <button class="btn" id="saveSet">${t('save_acc')}</button></div>
   <div class="card"><h3>${t('customise')}</h3>
@@ -340,8 +345,8 @@ more(){
   $('#saveSet').onclick = () => {
     const out = []; let bad = false;
     document.querySelectorAll('[data-acc]').forEach(box => { const o = {id: box.dataset.acc}; box.querySelectorAll('[data-k]').forEach(inp => { const k = inp.dataset.k; if(k==='name') o.name = inp.value.trim() || 'Account'; else { const v = num(inp.value); if(v==null || v<=0) bad = true; o[k] = v; } }); out.push(o); });
-    const rr = num($('#sQ').value); if(bad || !rr || rr<=0) return toast(t('t_bad_num'));
-    S.accounts = out; S.settings.minRR = rr; save(); renderSwitch(); toast(t('t_acc_saved'));
+    const rr = num($('#sQ').value), pp = num($('#sPP').value); if(bad || !rr || rr<=0 || !(pp > 0)) return toast(t('t_bad_num'));
+    S.accounts = out; S.settings.minRR = rr; S.settings.pipsPerUsd = pp; save(); renderSwitch(); $('#sPPn').textContent = t('pips_usd_note', PPD(), pipUsd()); toast(t('t_acc_saved'));
   };
   $('#addAcc').onclick = () => { const id = 'a' + uid(); S.accounts.push({id, name: 'Account ' + (S.accounts.length+1), ...ACC_DEF}); save(); renderSwitch(); VIEWS.more(); };
   document.querySelectorAll('[data-delacc]').forEach(b => b.onclick = () => { const id = b.dataset.delacc, n = S.trades.filter(x=>x.acc===id).length;
