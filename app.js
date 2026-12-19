@@ -11,7 +11,7 @@ const DEF = {
     bias: ['Bullish','Bearish','Sideways','No Clear Bias'],
     ...DEF_TEXT_LISTS.en
   },
-  lang: '', accounts: [], sel: 'all', calcPref: {sl: 'pips', risk: 'amt', dir: 'BUY'},
+  lang: '', accounts: [], sel: 'all', calcPref: {tab: 'size', sl: 'pips', risk: 'amt', pm: 'pips', dir: 'BUY', more: false},
   trades: [], days: [], checks: {date: '', done: []}
 };
 const ACC_DEF = {balance: 1000, riskPct: 1, dailyLossPct: 3, maxTrades: 3, contract: 100};
@@ -92,7 +92,7 @@ function renderSwitch(){
   $('#accSel').value = S.sel;
 }
 $('#accSel').onchange = e => { S.sel = e.target.value; save(); VIEWS[cur](); };
-function go(v){ cur = v; document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); $('#fab').style.display = (v==='home'||v==='trades') ? '' : 'none'; VIEWS[v](); window.scrollTo(0,0); }
+function go(v){ cur = v; document.body.classList.toggle('calcmode', v === 'calc'); document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); $('#fab').style.display = (v==='home'||v==='trades') ? '' : 'none'; VIEWS[v](); window.scrollTo(0,0); }
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => go(b.dataset.v));
 $('#fab').onclick = () => tradeForm();
 
@@ -106,6 +106,12 @@ function groupTable(title, rows, showWR=true){
   return `<div class="card"><h3>${title}</h3><table><tr><th></th><th>${t('th_trades')}</th>${showWR?`<th>${t('th_win')}</th>`:''}<th>${t('th_net')}</th></tr>${rows.map(([k,v])=>`<tr><td>${esc(k)}</td><td>${v.n}</td>${showWR?`<td>${pct(v.w/v.n)}</td>`:''}<td class="${cls(v.net)}">${usd(v.net)}</td></tr>`).join('')}</table></div>`;
 }
 const stat = (k, v, c='') => `<div class="stat"><div class="k">${k}</div><div class="v ${c}">${v}</div></div>`;
+
+/* Calculator ke typed values (sirf is session tak) + pill toggle */
+const CV = {acc: '', risk: '', sl: '', e: '', tp: '', lots: '', pd: '', open: '', close: '', shown: {size: false, profit: false}};
+const r2 = v => String(+(+v).toFixed(2));
+const ptog = (id, opts, val) => `<div class="ptog" id="${id}">${opts.map(([v, l]) => `<button type="button" data-v="${v}" class="${v === val ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+function bindTog(id, cb){ document.querySelectorAll(`#${id} button`).forEach(b => b.onclick = () => { if(b.classList.contains('on')) return; document.querySelectorAll(`#${id} button`).forEach(x => x.classList.remove('on')); b.classList.add('on'); cb(b.dataset.v); }); }
 
 const VIEWS = {
 home(){
@@ -182,78 +188,116 @@ trades(){
   document.querySelectorAll('.trade').forEach(e => e.onclick = () => tradeForm(S.trades.find(x=>x.id===e.dataset.id)));
 },
 calc(){
-  // Risk: $ amount ya balance ka %. Stop loss: pips, $ move ya price. Pasand yaad rehti hai (S.calcPref).
-  const A0 = defAcc(), P = S.calcPref || (S.calcPref = {sl: 'pips', risk: 'amt', dir: 'BUY'});
-  $('#view').innerHTML = `<div class="card"><h3>${t('calc_title')}</h3>
-    <label>${t('account')}</label><select id="cA">${S.accounts.map(a=>`<option value="${a.id}" ${a.id===A0?'selected':''}>${esc(a.name)} — ${usd(a.balance)}</option>`).join('')}</select>
-    <label>${t('risk_by')}</label>${seg('cRM',['amt','pct'],P.risk,v=>t('r_'+v))}
-    <div class="f2" style="align-items:end"><div><label id="cRl"></label><input id="cR" inputmode="decimal"></div><div class="small" id="cRi" style="padding-bottom:13px"></div></div>
-    <label>${t('sl_in')}</label>${seg('cSM',['pips','usd','price'],P.sl,v=>t('m_'+v))}
-    <div id="cBox"></div>
-    <div id="cOut" style="margin-top:14px"></div></div>
-    <div class="card small" id="cNote"></div>`;
-  const r2 = v => String(+v.toFixed(2));
-  const box = () => P.sl === 'price'
-    ? `<div class="f2"><div><label>${t('entry_price')}</label><input id="cE" inputmode="decimal" placeholder="4150.00"></div><div><label>${t('sl_price_l')}</label><input id="cSL" inputmode="decimal" placeholder="4145.00"></div></div>
-       <label>${t('tp_price_l')}</label><input id="cTP" inputmode="decimal" placeholder="4160.00">`
-    : `<div class="f2"><div><label>${t('sl_'+P.sl+'_l')}</label><input id="cSL" inputmode="decimal" placeholder="${P.sl==='pips'?'50':'5.00'}"></div><div><label>${t('tp_'+P.sl+'_l')}</label><input id="cTP" inputmode="decimal" placeholder="${P.sl==='pips'?'100':'10.00'}"></div></div>
-       <div class="f2" style="align-items:end"><div><label>${t('entry_opt')}</label><input id="cE" inputmode="decimal" placeholder="4150.00"></div><div>${seg('cDir',['BUY','SELL'],P.dir||'BUY')}</div></div>`;
-  // Inputs ko ek hi unit (price ka $ distance) me padho
-  const read = () => {
-    const e = num($('#cE').value), sl = num($('#cSL').value), tp = num($('#cTP').value);
-    if(P.sl === 'price'){
-      const ok = e!=null && sl!=null && e!==sl, dir = ok ? (sl < e ? 'BUY' : 'SELL') : (P.dir || 'BUY');
-      const tpOk = e!=null && tp!=null && (dir==='BUY' ? tp > e : tp < e);
-      return {e, dir, dist: ok ? Math.abs(e-sl) : null, tpd: tpOk ? Math.abs(tp-e) : null};
-    }
-    const f = P.sl === 'pips' ? 0.1 : 1;
-    return {e, dir: segVal('cDir') || 'BUY', dist: sl > 0 ? sl*f : null, tpd: tp > 0 ? tp*f : null};
+  // Do tabs: Position size (kitne lot) aur Profit (kitna fayda/nuksaan). Pasand S.calcPref me yaad rehti hai.
+  const P = S.calcPref = {tab: 'size', risk: 'amt', sl: 'pips', pm: 'pips', dir: 'BUY', more: false, ...(S.calcPref || {})};
+  if(!['pips','usd'].includes(P.sl)) P.sl = 'pips';
+  if(S.sel !== 'all') CV.acc = S.sel;
+  if(!S.accounts.some(a => a.id === CV.acc)) CV.acc = S.accounts[0].id;
+  const A = acc(CV.acc), L = limits(A.id), w = A.name.trim().split(/\s+/);
+  const ini = ((w.length > 1 ? w[0][0] + w[1][0] : (w[0] || '').slice(0, 2)) || 'AC').toUpperCase();
+  const unit = m => m === 'pips' ? 'pips' : 'USD';
+  const fld = (id, val, suf, ph, info) => `<div class="fld"><input id="${id}" inputmode="decimal" autocomplete="off" placeholder="${ph}" value="${esc(val)}"><span class="suf">${suf}</span>${info ? `<button type="button" class="ib" data-info="${info}" aria-label="Info">i</button>` : ''}</div>` +
+    (info ? `<div class="infobox" id="${info}" hidden>${t('pip_info', A.contract)}</div>` : '');
+  const sizeForm = () => `
+    <div class="lrow"><div class="clab">${t('risk_amount')}</div>${ptog('cRM', [['pct','%'], ['amt','USD']], P.risk)}</div>
+    ${fld('cR', CV.risk, P.risk === 'amt' ? 'USD' : '%', t('enter_value'))}
+    <div class="hint" id="cRi"></div>
+    <button type="button" class="chip" id="cDef">${t('use_default', P.risk === 'amt' ? usd(L.risk) : A.riskPct + '%')}</button>
+    <div class="lrow"><div class="clab">${t('stop_loss')}</div>${ptog('cSM', [['pips', t('m_pips')], ['usd','USD']], P.sl)}</div>
+    ${fld('cSL', CV.sl, unit(P.sl), t('enter_distance'), 'inf1')}
+    <button type="button" class="more" id="cMore">${P.more ? '−' : '+'} ${t('entry_target')}</button>
+    <div ${P.more ? '' : 'hidden'}>
+      <div class="lrow"><div class="clab">${t('direction')}</div>${ptog('cDir', [['BUY', t('buy')], ['SELL', t('sell')]], P.dir)}</div>
+      <div class="clab">${t('entry')}</div>${fld('cE', CV.e, 'USD', '4150.00')}
+      <div class="clab">${t('target')}</div>${fld('cTP', CV.tp, unit(P.sl), t('enter_distance'))}
+    </div>`;
+  const profitForm = () => `
+    <div class="clab">${t('lot_size')}</div>${fld('pL', CV.lots, t('lots_u'), t('enter_value'))}
+    <div class="lrow"><div class="clab">${t('price_move')}</div>${ptog('pM', [['pips', t('m_pips')], ['usd','USD'], ['price', t('m_price')]], P.pm)}</div>
+    ${P.pm === 'price'
+      ? `<div class="lrow" style="margin-top:4px"><div class="clab">${t('direction')}</div>${ptog('pDir', [['BUY', t('buy')], ['SELL', t('sell')]], P.dir)}</div>
+         <div class="clab">${t('open_price')}</div>${fld('pO', CV.open, 'USD', '4150.00')}
+         <div class="clab">${t('close_price')}</div>${fld('pC', CV.close, 'USD', '4160.00')}`
+      : fld('pD', CV.pd, unit(P.pm), t('enter_distance'), 'inf2')}`;
+  $('#view').innerHTML = `
+    <div class="ctabs">${[['size', t('tab_size')], ['profit', t('tab_profit')]].map(([k, l]) => `<button type="button" data-tab="${k}" class="${P.tab === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+    <div class="clab" style="margin-top:4px">${t('account')}</div>
+    <div class="pair"><div class="badge">${esc(ini)}</div><div class="pt"><b>${esc(A.name)}</b><span>XAU/USD · Gold · ${usd(A.balance)}</span></div>
+      <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+      <select id="cA" aria-label="${t('account')}">${S.accounts.map(a => `<option value="${a.id}" ${a.id === A.id ? 'selected' : ''}>${esc(a.name)} — ${usd(a.balance)}</option>`).join('')}</select></div>
+    <div id="cForm"></div>
+    <div id="cRes"></div>
+    <div class="cbar"><button type="button" class="cbtn" id="cCalc">${t('calculate')}</button><button type="button" class="rbtn" id="cReset">${t('reset')}</button></div>`;
+
+  const v = id => { const e = $('#' + id); return e ? num(e.value) : null; };
+  const saveInputs = () => [['cR','risk'], ['cSL','sl'], ['cE','e'], ['cTP','tp'], ['pL','lots'], ['pD','pd'], ['pO','open'], ['pC','close']].forEach(([id, k]) => { const e = $('#' + id); if(e) CV[k] = e.value; });
+  const sizeData = () => {
+    const rv = v('cR'), slv = v('cSL'), tv = v('cTP'), f = P.sl === 'pips' ? 0.1 : 1;
+    return {r: rv > 0 ? (P.risk === 'amt' ? rv : A.balance * rv / 100) : null, dist: slv > 0 ? slv * f : null,
+            tpd: P.more && tv > 0 ? tv * f : null, e: P.more ? v('cE') : null};
   };
-  // Mode badalne par purani values naye unit me bhar do
-  const fill = c => {
-    if(c.e != null) $('#cE').value = c.e;
-    if(P.sl === 'price'){
-      if(c.e != null && c.dist != null) $('#cSL').value = r2(c.dir==='SELL' ? c.e + c.dist : c.e - c.dist);
-      if(c.e != null && c.tpd != null) $('#cTP').value = r2(c.dir==='SELL' ? c.e - c.tpd : c.e + c.tpd);
+  const profitData = () => {
+    const lots = v('pL'); if(!(lots > 0)) return null;
+    if(P.pm === 'price'){ const o = v('pO'), c = v('pC'); return (o == null || c == null) ? null : {lots, mv: (c - o) * (P.dir === 'SELL' ? -1 : 1), signed: true}; }
+    const d = v('pD'); return d > 0 ? {lots, mv: P.pm === 'pips' ? d * 0.1 : d, signed: false} : null;
+  };
+  const ready = () => { if(P.tab === 'size'){ const d = sizeData(); return d.r != null && d.dist != null; } return profitData() != null; };
+  const showRes = () => {
+    const box = $('#cRes'), cs = A.contract, minRR = S.settings.minRR;
+    if(!CV.shown[P.tab] || !ready()){ box.innerHTML = ''; return; }
+    if(P.tab === 'size'){
+      const d = sizeData(), lots = Math.floor(d.r / (d.dist * cs) * 100 + 1e-9) / 100, act = lots * d.dist * cs;
+      const rr = d.tpd != null ? d.tpd / d.dist : null;
+      let h = `<div class="res"><div class="k">${t('tab_size')}</div><div class="bigv ${lots > 0 ? 'acc' : 'neg'}">${lots.toFixed(2)}<small>${t('lots_u')}</small></div>
+        <div class="small">${t('oz_eq', r2(lots * cs))}</div>
+        ${lots <= 0 ? `<div class="alert bad" style="margin:10px 0 0">${t('sl_too_big')}</div>` : ''}
+        <div class="row" style="margin-top:8px"><span>${t('risk')}</span><b class="neg">${usd(act)} <span class="mut">(${r2(act / A.balance * 100)}%)</span></b></div>
+        <div class="row"><span>${t('stop_loss')}</span><b>${t('move_fmt', r2(d.dist * 10), '$' + d.dist.toFixed(2))}</b></div>
+        <div class="row"><span>${t('per_001')}</span><b>${usd(0.01 * d.dist * cs)}</b></div>`;
+      if(rr != null) h += `<div class="row"><span>R:R</span><b class="${rr < minRR ? 'neg' : ''}">1:${rr.toFixed(2)}</b></div><div class="row"><span>${t('profit_tp')}</span><b class="pos">${usd(lots * d.tpd * cs)}</b></div>`;
+      if(d.e != null) h += `<div class="row"><span>${t('place_sl')} (${P.dir})</span><b class="neg">${(P.dir === 'SELL' ? d.e + d.dist : d.e - d.dist).toFixed(2)}</b></div>` +
+        (d.tpd != null ? `<div class="row"><span>${t('place_tp')}</span><b class="pos">${(P.dir === 'SELL' ? d.e - d.tpd : d.e + d.tpd).toFixed(2)}</b></div>` : '');
+      h += '</div>';
+      if(d.r > L.risk * 1.05) h += `<div class="alert bad" style="margin-top:10px">${t('risk_over', A.riskPct, usd(L.risk))}</div>`;
+      if(rr != null && rr < minRR) h += `<div class="alert bad" style="margin-top:10px">${t('rr_low', minRR)}</div>`;
+      box.innerHTML = h;
     } else {
-      const f = P.sl === 'pips' ? 10 : 1;
-      if(c.dist != null) $('#cSL').value = r2(c.dist*f);
-      if(c.tpd != null) $('#cTP').value = r2(c.tpd*f);
+      const d = profitData(), pl = d.mv * d.lots * cs, mv = Math.abs(d.mv);
+      box.innerHTML = `<div class="res"><div class="k">${d.signed ? t('pl_result') : t('pl_move')}</div>
+        <div class="bigv ${d.signed ? cls(pl) : 'acc'}">${d.signed ? usd(pl, true) : '±' + usd(pl)}</div>
+        <div class="row" style="margin-top:8px"><span>${t('price_move')}</span><b>${t('move_fmt', r2(mv * 10), '$' + mv.toFixed(2))}</b></div>
+        <div class="row"><span>${t('of_bal')}</span><b class="${d.signed ? cls(pl) : ''}">${r2(Math.abs(pl) / A.balance * 100)}%</b></div>
+        <div class="row"><span>${t('per_001_pl')}</span><b>${usd(mv * 0.01 * cs)}</b></div></div>`;
     }
   };
-  const renderBox = carry => {
-    $('#cBox').innerHTML = box(); if(carry) fill(carry);
-    if(P.sl !== 'price') bindSeg('cDir', () => { P.dir = segVal('cDir'); save(); run(); });
-    ['cE','cSL','cTP'].forEach(i => $('#'+i).oninput = run);
+  const hint = () => { const e = $('#cRi'); if(!e) return; const rv = v('cR');
+    e.textContent = !(rv > 0) ? '' : P.risk === 'amt' ? t('eq_pct', (rv / A.balance * 100).toFixed(2)) : t('eq_amt', usd(A.balance * rv / 100)); };
+  const refresh = () => { saveInputs(); $('#cCalc').classList.toggle('ready', ready()); hint(); showRes(); };
+  const renderForm = () => {
+    $('#cForm').innerHTML = P.tab === 'size' ? sizeForm() : profitForm();
+    document.querySelectorAll('#cForm input').forEach(i => i.oninput = refresh);
+    document.querySelectorAll('[data-info]').forEach(b => b.onclick = () => { const x = $('#' + b.dataset.info); x.hidden = !x.hidden; });
+    const sw = (id, fn) => bindTog(id, m => { saveInputs(); fn(m); save(); renderForm(); });
+    if(P.tab === 'size'){
+      sw('cRM', m => { const x = num(CV.risk); if(x > 0) CV.risk = m === 'pct' ? r2(x / A.balance * 100) : r2(A.balance * x / 100); P.risk = m; });
+      sw('cSM', m => { ['sl','tp'].forEach(k => { const x = num(CV[k]); if(x > 0) CV[k] = r2(m === 'usd' ? x / 10 : x * 10); }); P.sl = m; });
+      bindTog('cDir', d => { P.dir = d; save(); refresh(); });
+      $('#cDef').onclick = () => { $('#cR').value = P.risk === 'amt' ? r2(L.risk) : String(A.riskPct); refresh(); };
+      $('#cMore').onclick = () => { saveInputs(); P.more = !P.more; save(); renderForm(); };
+    } else {
+      sw('pM', m => {
+        if(P.pm !== 'price' && m !== 'price'){ const x = num(CV.pd); if(x > 0) CV.pd = r2(m === 'usd' ? x / 10 : x * 10); }
+        else if(P.pm === 'price'){ const o = num(CV.open), c = num(CV.close); if(o != null && c != null && o !== c) CV.pd = r2(Math.abs(c - o) * (m === 'pips' ? 10 : 1)); }
+        P.pm = m; });
+      bindTog('pDir', d => { P.dir = d; save(); refresh(); });
+    }
+    refresh();
   };
-  const riskLabel = () => $('#cRl').textContent = P.risk === 'amt' ? t('risk_amt_l') : t('risk_pct_l');
-  const setRiskDefault = () => { const A = acc($('#cA').value); $('#cR').value = P.risk === 'amt' ? r2(limits(A.id).risk) : A.riskPct; };
-  const riskUsd = () => { const A = acc($('#cA').value), v = num($('#cR').value); return (v==null || v<=0) ? null : P.risk === 'amt' ? v : A.balance*v/100; };
-  const run = () => {
-    const A = acc($('#cA').value), cs = A.contract, minRR = S.settings.minRR, L = limits(A.id), r = riskUsd(), c = read();
-    $('#cNote').textContent = t('calc_note', cs);
-    $('#cRi').innerHTML = r == null ? '' : P.risk === 'amt' ? t('eq_pct', (r/A.balance*100).toFixed(2)) : t('eq_amt', usd(r));
-    if(r == null){ $('#cOut').innerHTML = `<div class="small">${t('calc_need_risk')}</div>`; return; }
-    if(c.dist == null){ $('#cOut').innerHTML = `<div class="small">${P.sl === 'price' ? t('calc_enter') : t('calc_enter2')}</div>`; return; }
-    const lots = Math.floor(r/(c.dist*cs)*100 + 1e-9)/100, actRisk = lots*c.dist*cs, per = 0.01*c.dist*cs;
-    const rr = c.tpd != null ? c.tpd/c.dist : null;
-    const lvl = c.e == null ? '' : `<div class="row"><span>${t('place_sl')} (${c.dir})</span><b class="neg">${(c.dir==='SELL' ? c.e + c.dist : c.e - c.dist).toFixed(2)}</b></div>` +
-      (c.tpd != null ? `<div class="row"><span>${t('place_tp')}</span><b class="pos">${(c.dir==='SELL' ? c.e - c.tpd : c.e + c.tpd).toFixed(2)}</b></div>` : '');
-    $('#cOut').innerHTML = `<div class="stat" style="text-align:center;padding:16px"><div class="k">${t('lot_size')}</div><div class="big ${lots>0?'gold':'neg'}">${lots.toFixed(2)}</div>${lots<=0?`<div class="small neg">${t('sl_too_big')}</div>`:''}</div>
-      <div class="preview">${stat(t('sl_pips'), String(+(c.dist*10).toFixed(1)))}${stat(t('sl_move'), '$'+c.dist.toFixed(2))}${stat(t('actual_risk'), usd(actRisk), 'neg')}</div>
-      <div class="row" style="margin-top:6px"><span>${t('per_001')}</span><b>${usd(per)}</b></div>
-      ${rr != null ? `<div class="row"><span>R:R</span><b class="${rr<minRR?'neg':''}">1:${rr.toFixed(2)}</b></div><div class="row"><span>${t('profit_tp')}</span><b class="pos">${usd(lots*c.tpd*cs)}</b></div>` : ''}
-      ${lvl}
-      ${r > L.risk*1.05 ? `<div class="alert bad" style="margin-top:8px">${t('risk_over', A.riskPct, usd(L.risk))}</div>` : ''}
-      ${rr != null && rr < minRR ? `<div class="alert bad" style="margin-top:8px">${t('rr_low', minRR)}</div>` : ''}`;
-  };
-  bindSeg('cRM', () => { const A = acc($('#cA').value), v = num($('#cR').value), nm = segVal('cRM');
-    if(v != null && nm !== P.risk) $('#cR').value = nm === 'pct' ? r2(v/A.balance*100) : r2(A.balance*v/100);
-    P.risk = nm; save(); riskLabel(); run(); });
-  bindSeg('cSM', () => { const carry = read(); P.sl = segVal('cSM'); if(P.sl !== 'price') P.dir = carry.dir; save(); renderBox(carry); run(); });
-  $('#cA').onchange = () => { setRiskDefault(); run(); };
-  $('#cR').oninput = run;
-  riskLabel(); setRiskDefault(); renderBox(); run();
+  document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { if(P.tab === b.dataset.tab) return; saveInputs(); P.tab = b.dataset.tab; save(); VIEWS.calc(); });
+  $('#cA').onchange = e => { saveInputs(); CV.acc = e.target.value; if(S.sel !== 'all'){ S.sel = CV.acc; save(); renderSwitch(); } VIEWS.calc(); };
+  $('#cCalc').onclick = () => { if(!ready()) return toast(t('calc_fill')); CV.shown[P.tab] = true; showRes(); $('#cRes').scrollIntoView({behavior: 'smooth', block: 'start'}); };
+  $('#cReset').onclick = () => { (P.tab === 'size' ? ['risk','sl','e','tp'] : ['lots','pd','open','close']).forEach(k => CV[k] = ''); CV.shown[P.tab] = false; renderForm(); };
+  renderForm();
 },
 review(){
   const days = [...S.days].sort((a,b)=>b.date.localeCompare(a.date));

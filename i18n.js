@@ -47,6 +47,12 @@ en: {
   sl_pips_l: 'Stop loss (pips)', tp_pips_l: 'Target (pips, optional)', sl_usd_l: 'Stop loss ($ move)', tp_usd_l: 'Target ($ move, optional)',
   entry_opt: 'Entry (optional)', sl_price_l: 'Stop loss price', tp_price_l: 'Target price (optional)', calc_enter2: 'Enter your stop loss.',
   sl_move: 'SL $ move', per_001: 'Risk per 0.01 lot', place_sl: 'Place SL at', place_tp: 'Place TP at',
+  tab_size: 'Position size', tab_profit: 'Profit', risk_amount: 'Risk amount', enter_value: 'Enter value', enter_distance: 'Enter distance',
+  calculate: 'Calculate', reset: 'Reset', use_default: 'Use account default: {0}', calc_fill: 'Fill in the fields first.',
+  pip_info: '1 pip = $0.10 price move (50 pips = $5.00 move). If your broker shows points, 10 points = 1 pip. This account: {0} oz per lot.',
+  entry_target: 'Entry & target (optional)', price_move: 'Price move', open_price: 'Open price', close_price: 'Close price',
+  lots_u: 'lots', oz_eq: '= {0} oz of gold', move_fmt: '{0} pips · {1} move', pl_move: 'Profit / loss for this move', pl_result: 'Profit / loss',
+  of_bal: '% of balance', per_001_pl: 'Per 0.01 lot',
   locale: 'en-IN'
 },
 hi: {
@@ -95,6 +101,12 @@ hi: {
   sl_pips_l: 'स्टॉप लॉस (पिप्स)', tp_pips_l: 'टारगेट (पिप्स, वैकल्पिक)', sl_usd_l: 'स्टॉप लॉस ($ मूव)', tp_usd_l: 'टारगेट ($ मूव, वैकल्पिक)',
   entry_opt: 'एंट्री (वैकल्पिक)', sl_price_l: 'स्टॉप लॉस प्राइस', tp_price_l: 'टारगेट प्राइस (वैकल्पिक)', calc_enter2: 'अपना स्टॉप लॉस डालें।',
   sl_move: 'SL $ मूव', per_001: '0.01 लॉट पर रिस्क', place_sl: 'SL यहाँ लगाएँ', place_tp: 'TP यहाँ लगाएँ',
+  tab_size: 'पोज़िशन साइज़', tab_profit: 'प्रॉफिट', risk_amount: 'रिस्क राशि', enter_value: 'वैल्यू डालें', enter_distance: 'दूरी डालें',
+  calculate: 'कैलकुलेट करें', reset: 'रीसेट', use_default: 'अकाउंट डिफ़ॉल्ट लगाएँ: {0}', calc_fill: 'पहले फ़ील्ड भरें।',
+  pip_info: '1 पिप = $0.10 प्राइस मूव (50 पिप्स = $5.00 मूव)। अगर ब्रोकर पॉइंट्स दिखाता है तो 10 पॉइंट्स = 1 पिप। इस अकाउंट में: {0} oz प्रति लॉट।',
+  entry_target: 'एंट्री और टारगेट (वैकल्पिक)', price_move: 'प्राइस मूव', open_price: 'ओपन प्राइस', close_price: 'क्लोज़ प्राइस',
+  lots_u: 'लॉट', oz_eq: '= {0} oz गोल्ड', move_fmt: '{0} पिप्स · {1} मूव', pl_move: 'इस मूव पर प्रॉफिट / लॉस', pl_result: 'प्रॉफिट / लॉस',
+  of_bal: 'बैलेंस का %', per_001_pl: '0.01 लॉट पर',
   locale: 'hi-IN'
 }
 };
