@@ -53,6 +53,7 @@ en: {
   lots_u: 'lots', oz_eq: '= {0} oz of gold', move_fmt: '{0} pips · {1} move', pl_move: 'Profit / loss for this move', pl_result: 'Profit / loss',
   of_bal: '% of balance', per_001_pl: 'Per 0.01 lot',
   pips_usd: 'Pips in a $1 move (all accounts)', pips_usd_note: 'Now: $1 move (4150.00 → 4151.00) = {0} pips, so 1 pip = ${1}.',
+  setup_other_ph: 'Write setup name (e.g. Trendline break)',
   locale: 'en-IN'
 },
 hi: {
@@ -107,6 +108,7 @@ hi: {
   lots_u: 'लॉट', oz_eq: '= {0} oz गोल्ड', move_fmt: '{0} पिप्स · {1} मूव', pl_move: 'इस मूव पर प्रॉफिट / लॉस', pl_result: 'प्रॉफिट / लॉस',
   of_bal: 'बैलेंस का %', per_001_pl: '0.01 लॉट पर',
   pips_usd: '$1 मूव में पिप्स (सभी अकाउंट)', pips_usd_note: 'अभी: $1 मूव (4150.00 → 4151.00) = {0} पिप्स, यानी 1 पिप = ${1}।',
+  setup_other_ph: 'सेटअप का नाम लिखें (जैसे ट्रेंडलाइन ब्रेक)',
   locale: 'hi-IN'
 }
 };

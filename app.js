@@ -4,7 +4,7 @@ const KEY = 'goldJournal_v1';
 const DEF = {
   settings: {balance: 1000, riskPct: 1, dailyLossPct: 3, maxTrades: 3, contract: 100, minRR: 2, pipsPerUsd: 100},
   lists: {
-    setups: ['Breakout','Pullback / Retest','Order Block','FVG','Liquidity Sweep','Premium / Discount','Asian Range Breakout','News Spike Fade','Reversal','Other'],
+    setups: ['Breakout','Pullback / Retest','Order Block','FVG','Liquidity Sweep','PDH','PDL','PWH','PWL','Reversal','Other'],
     sessions: ['Asian','London','New York','London-NY Overlap'],
     emotions: ['Calm','Confident','Fear','Greed','FOMO','Revenge','Bored','Overconfident'],
     mistakes: ['None','Early Entry','Late Entry','No SL','SL Moved','Early Exit','Overtrading','Oversize','Against Plan','Revenge Trade'],
@@ -32,6 +32,14 @@ function load(){
   if(st.sel !== 'all' && !st.accounts.some(a=>a.id===st.sel)) st.sel = 'all';
   // Purani Hinglish default lists ko chuni hui bhasha me badlo (user ne badli hon to nahi)
   TEXT_LISTS.forEach(k => { if(same(st.lists[k], DEF_TEXT_LISTS.old[k])) st.lists[k] = structuredClone(DEF_TEXT_LISTS[st.lang || 'en'][k]); });
+  // Setup list update (Dec 2026): Premium / Discount, Asian Range Breakout, News Spike Fade hatao; PDH, PDL, PWH, PWL jodo (sirf ek baar)
+  if(!(st.mig && st.mig.setups2)){
+    const drop = ['Premium / Discount','Asian Range Breakout','News Spike Fade'];
+    const L = st.lists.setups.filter(x => !drop.includes(x)), add = ['PDH','PDL','PWH','PWL'].filter(x => !L.includes(x));
+    const at = L.indexOf('Reversal') >= 0 ? L.indexOf('Reversal') : L.indexOf('Other') >= 0 ? L.indexOf('Other') : L.length;
+    L.splice(at, 0, ...add); if(!L.includes('Other')) L.push('Other');
+    st.lists.setups = L; st.mig = {...(st.mig || {}), setups2: true};
+  }
   return st;
 }
 function save(){ localStorage.setItem(KEY, JSON.stringify(S)); }
@@ -382,10 +390,14 @@ function bindSeg(id, cb){ document.querySelectorAll(`#${id} button`).forEach(b =
 
 function tradeForm(tr){
   const isNew = !tr; tr = tr || {acc: defAcc(), date: today(), dir: 'BUY', lots: '', comm: '', rules: '', entryTime: new Date().toTimeString().slice(0,5)};
+  const SL = S.lists.setups.includes('Other') ? S.lists.setups : [...S.lists.setups, 'Other'];
+  const isCustom = !!tr.setup && !SL.includes(tr.setup);
+  const customSetups = [...new Set(S.trades.map(x => x.setup).filter(x => x && !SL.includes(x)))];
   openSheet(`<div class="top"><h2>${isNew?t('trade_new'):t('trade_edit')}</h2><button class="x" onclick="closeSheet()">✕</button></div>
     <label>${t('account')}</label><select id="tA">${S.accounts.map(a=>`<option value="${a.id}" ${a.id===tr.acc?'selected':''}>${esc(a.name)}</option>`).join('')}</select>
     <div class="f2"><div><label>${t('date')}</label><input type="date" id="tD" value="${tr.date}"></div><div><label>${t('session')}</label><select id="tSe">${opts(S.lists.sessions, tr.session)}</select></div></div>
-    <label>${t('setup')}</label><select id="tSt">${opts(S.lists.setups, tr.setup)}</select>
+    <label>${t('setup')}</label><select id="tSt">${opts(SL, isCustom ? 'Other' : tr.setup)}</select>
+    <div id="tStOw" ${isCustom || tr.setup === 'Other' ? '' : 'hidden'}><input id="tStO" list="tStL" autocomplete="off" style="margin-top:8px" placeholder="${t('setup_other_ph')}" aria-label="${t('setup_other_ph')}" value="${isCustom ? esc(tr.setup) : ''}"><datalist id="tStL">${customSetups.map(x => `<option value="${esc(x)}">`).join('')}</datalist></div>
     <label>${t('direction')}</label>${seg('tDir',['BUY','SELL'],tr.dir)}
     <div class="f3"><div><label>${t('entry')}</label><input id="tE" inputmode="decimal" value="${tr.entry??''}"></div><div><label>${t('stop_loss')}</label><input id="tS" inputmode="decimal" value="${tr.sl??''}"></div><div><label>${t('target')}</label><input id="tT" inputmode="decimal" value="${tr.tp??''}"></div></div>
     <div class="f3"><div><label>${t('lots')}</label><input id="tL" inputmode="decimal" value="${tr.lots??''}" placeholder="0.01"></div><div><label>${t('entry_time')}</label><input type="time" id="tEt" value="${tr.entryTime||''}"></div><div><label>${t('exit_time')}</label><input type="time" id="tXt" value="${tr.exitTime||''}"></div></div>
@@ -396,7 +408,8 @@ function tradeForm(tr){
     <label>${t('notes')}</label><textarea id="tN">${esc(tr.notes||'')}</textarea>
     <button class="btn" id="tSave">${t('save')}</button>
     ${isNew?'':`<button class="btn danger" id="tDel">${t('del_trade')}</button>`}`);
-  const read = () => ({...tr, id: tr.id || uid(), acc: $('#tA').value, date: $('#tD').value, session: $('#tSe').value, setup: $('#tSt').value, dir: segVal('tDir') || 'BUY',
+  const setupVal = () => { const v = $('#tSt').value; if(v !== 'Other') return v; const w = $('#tStO').value.trim(); return SL.find(x => x.toLowerCase() === w.toLowerCase()) || w || 'Other'; };
+  const read = () => ({...tr, id: tr.id || uid(), acc: $('#tA').value, date: $('#tD').value, session: $('#tSe').value, setup: setupVal(), dir: segVal('tDir') || 'BUY',
     entry: $('#tE').value.trim(), sl: $('#tS').value.trim(), tp: $('#tT').value.trim(), lots: $('#tL').value.trim(), entryTime: $('#tEt').value, exitTime: $('#tXt').value,
     exit: $('#tX').value.trim(), comm: $('#tC').value.trim(), rules: segVal('tRu'), emotion: $('#tEm').value, mistake: $('#tMi').value, notes: $('#tN').value});
   const prev = () => { const n = read(), c = calc(n), L = limits(n.acc), minRR = S.settings.minRR;
@@ -405,6 +418,7 @@ function tradeForm(tr){
       (c.risk>L.risk*1.05 ? `<div class="small neg" style="grid-column:1/-1">${t('risk_over', acc(n.acc).riskPct, usd(L.risk))}</div>` : '') +
       (c.rr!=null && c.rr < minRR ? `<div class="small neg" style="grid-column:1/-1">${t('rr_min', minRR)}</div>` : ''); };
   bindSeg('tDir', prev); bindSeg('tRu'); $('#tA').onchange = prev;
+  $('#tSt').onchange = () => { const o = $('#tSt').value === 'Other'; $('#tStOw').hidden = !o; if(o) $('#tStO').focus(); };
   ['tE','tS','tT','tL','tX','tC'].forEach(i => $('#'+i).oninput = prev); prev();
   $('#tSave').onclick = () => {
     const n = read();
