@@ -20,7 +20,7 @@ en: {
   calc_enter: 'Enter entry and stop loss.', lot_size: 'Lot Size', sl_too_big: 'Stop loss is too wide — even 0.01 lot exceeds your risk. Skip this trade.',
   sl_pips: 'SL pips', actual_risk: 'Actual risk', profit_tp: 'Profit if target hits', rr_low: 'R:R is below {0} — skip as per your rules.',
   review_new: '+ Write today\'s review', review_empty: 'Every day, write your plan before the market and your lesson after.', mood: 'mood',
-  check_pre: 'Daily preparation', check_entry: 'Before every trade', check_reset: 'The checklist resets every day. “Before every trade” unticks again after each new trade.',
+  check_pre: 'Daily preparation', check_entry: 'Before every trade', check_reset: 'Resets every day.',
   golden: 'Golden Rules', accounts: 'Accounts', acc_name: 'Account {0} name', bal_usd: 'Balance $', risk_pct: 'Risk / trade %', daily_pct: 'Daily loss %', max_trades: 'Max trades', oz_lot: 'Oz / lot',
   remove_acc: 'Remove account', add_acc: '+ New Account', min_rr: 'Minimum R:R (all accounts)', oz_note: 'Most brokers: 1 lot XAUUSD = 100 oz. Check with each broker.', save_acc: 'Save Accounts',
   customise: 'Customise (one item per line)', save_cust: 'Save', reset_lists: 'Restore default lists',
@@ -54,8 +54,10 @@ en: {
   of_bal: '% of balance', per_001_pl: 'Per 0.01 lot',
   pips_usd: 'Pips in a $1 move (all accounts)', pips_usd_note: 'Now: $1 move (4150.00 → 4151.00) = {0} pips, so 1 pip = ${1}.',
   setup_other_ph: 'Write setup name (e.g. Trendline break)',
-  today_check: 'Today’s Checklist', check_ready: 'All done — you can add trades now.', check_lock: 'Tick every item to unlock the + (new trade) button.',
-  check_need: 'Complete today’s checklist first ({0}/{1} done).',
+  check_ready: 'All done — you can add trades now.', check_lock: 'Tick every item to unlock the + (new trade) button.',
+  check_need: 'Tick “Before every trade” first ({0}/{1} done).', entry_reset: 'Unticks again after each new trade, so tick it before every trade.',
+  pre_lock: 'Do this first — once a day, before you start trading.', pre_ready: 'Daily preparation done.', pre_first: 'Also finish Daily preparation above to unlock the + button.',
+  pre_need: 'Complete Daily preparation first ({0}/{1} done).',
   locale: 'en-IN'
 },
 hi: {
@@ -77,7 +79,7 @@ hi: {
   calc_enter: 'एंट्री और स्टॉप लॉस डालें।', lot_size: 'लॉट साइज़', sl_too_big: 'स्टॉप लॉस बहुत बड़ा है — 0.01 लॉट भी आपके रिस्क से ज़्यादा है। यह ट्रेड छोड़ दें।',
   sl_pips: 'SL पिप्स', actual_risk: 'असली रिस्क', profit_tp: 'टारगेट हिट पर प्रॉफिट', rr_low: 'R:R {0} से कम है — नियम के अनुसार छोड़ दें।',
   review_new: '+ आज का रिव्यू लिखें', review_empty: 'हर दिन मार्केट से पहले प्लान और बाद में सीख लिखें।', mood: 'मूड',
-  check_pre: 'दिन की तैयारी', check_entry: 'हर ट्रेड से पहले', check_reset: 'चेकलिस्ट हर दिन रीसेट होती है। “हर ट्रेड से पहले” वाली लिस्ट हर नई ट्रेड के बाद फिर से खाली हो जाती है।',
+  check_pre: 'दिन की तैयारी', check_entry: 'हर ट्रेड से पहले', check_reset: 'हर दिन रीसेट होती है।',
   golden: 'गोल्डन रूल्स', accounts: 'अकाउंट', acc_name: 'अकाउंट {0} का नाम', bal_usd: 'बैलेंस $', risk_pct: 'रिस्क / ट्रेड %', daily_pct: 'डेली लॉस %', max_trades: 'अधिकतम ट्रेड्स', oz_lot: 'Oz / लॉट',
   remove_acc: 'अकाउंट हटाएँ', add_acc: '+ नया अकाउंट', min_rr: 'न्यूनतम R:R (सभी अकाउंट)', oz_note: 'ज़्यादातर ब्रोकर में 1 लॉट XAUUSD = 100 oz। हर ब्रोकर से जाँच लें।', save_acc: 'अकाउंट सेव करें',
   customise: 'कस्टमाइज़ (हर लाइन = एक आइटम)', save_cust: 'सेव करें', reset_lists: 'डिफ़ॉल्ट लिस्ट वापस लाएँ',
@@ -111,8 +113,10 @@ hi: {
   of_bal: 'बैलेंस का %', per_001_pl: '0.01 लॉट पर',
   pips_usd: '$1 मूव में पिप्स (सभी अकाउंट)', pips_usd_note: 'अभी: $1 मूव (4150.00 → 4151.00) = {0} पिप्स, यानी 1 पिप = ${1}।',
   setup_other_ph: 'सेटअप का नाम लिखें (जैसे ट्रेंडलाइन ब्रेक)',
-  today_check: 'आज की चेकलिस्ट', check_ready: 'सब पूरा — अब ट्रेड जोड़ सकते हैं।', check_lock: '+ (नई ट्रेड) बटन खोलने के लिए हर आइटम पर टिक करें।',
-  check_need: 'पहले आज की चेकलिस्ट पूरी करें ({0}/{1} पूरी)।',
+  check_ready: 'सब पूरा — अब ट्रेड जोड़ सकते हैं।', check_lock: '+ (नई ट्रेड) बटन खोलने के लिए हर आइटम पर टिक करें।',
+  check_need: 'पहले “हर ट्रेड से पहले” पर टिक करें ({0}/{1} पूरी)।', entry_reset: 'हर नई ट्रेड के बाद फिर से खाली हो जाती है, इसलिए हर ट्रेड से पहले टिक करें।',
+  pre_lock: 'यह पहले करें — दिन में एक बार, ट्रेडिंग शुरू करने से पहले।', pre_ready: 'दिन की तैयारी पूरी।', pre_first: '+ बटन खोलने के लिए ऊपर दिन की तैयारी भी पूरी करें।',
+  pre_need: 'पहले दिन की तैयारी पूरी करें ({0}/{1} पूरी)।',
   locale: 'hi-IN'
 }
 };

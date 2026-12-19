@@ -103,34 +103,34 @@ function renderSwitch(){
   $('#accSel').value = S.sel;
 }
 $('#accSel').onchange = e => { S.sel = e.target.value; save(); VIEWS[cur](); };
-function go(v){ cur = v; document.body.classList.toggle('calcmode', v === 'calc'); document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); $('#fab').style.display = (v==='home'||v==='trades') ? '' : 'none'; CL_OPEN = false; VIEWS[v](); updateFab(); window.scrollTo(0,0); }
+function go(v){ cur = v; document.body.classList.toggle('calcmode', v === 'calc'); document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); $('#fab').style.display = (v==='home'||v==='trades') ? '' : 'none'; CL_OPEN = {}; VIEWS[v](); updateFab(); window.scrollTo(0,0); }
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => go(b.dataset.v));
-/* ---------- Daily checklist: Home par; poori hone tak + (nayi trade) band ---------- */
-let CL_OPEN = false;
+/* ---------- Checklists on Home: pehle "Daily preparation" (alag card, sabse upar), phir "Before every trade". Dono poori hone tak + (nayi trade) band ---------- */
+let CL_OPEN = {};
 function todayChecks(){ if(S.checks.date !== today()){ S.checks = {date: today(), done: []}; save(); } return S.checks; }
 const checkGroups = () => [[t('check_pre'), S.lists.checkPre], [t('check_entry'), S.lists.checkEntry]];
-function checkState(){
-  const d = todayChecks().done, ids = checkGroups().flatMap(([, items], gi) => items.map((_, i) => gi + '-' + i));
-  const n = ids.filter(id => d.includes(id)).length; return {n, total: ids.length, ok: n >= ids.length};
-}
+function groupState(gi){ const d = todayChecks().done, items = checkGroups()[gi][1], n = items.filter((_, i) => d.includes(gi + '-' + i)).length; return {n, total: items.length, ok: n >= items.length}; }
+function checkState(){ const a = groupState(0), b = groupState(1); return {a, b, ok: a.ok && b.ok, first: !a.ok ? 0 : !b.ok ? 1 : -1}; }
 function updateFab(){ $('#fab').classList.toggle('locked', !checkState().ok); }
-function checklistCard(){
-  const k = checkState(), d = S.checks.done, open = !k.ok || CL_OPEN;
-  return `<div class="card ckcard ${k.ok ? 'ok' : ''}" id="ckCard">
-    <button type="button" class="ckhead" id="ckHead"><span class="ckt">☑ ${t('today_check')}</span><span class="ckcount">${k.n}/${k.total}${k.ok ? ' ✓' : ''} ▾</span></button>
+function checkCard(gi){
+  const [h, items] = checkGroups()[gi], k = groupState(gi), d = S.checks.done, open = !k.ok || CL_OPEN[gi];
+  const msg = gi === 0 ? (k.ok ? t('pre_ready') : t('pre_lock')) : (!k.ok ? t('check_lock') : groupState(0).ok ? t('check_ready') : t('pre_first'));
+  return `<div class="card ckcard ${k.ok ? 'ok' : ''}" id="ckCard${gi}">
+    <button type="button" class="ckhead" data-g="${gi}"><span class="ckt">${gi === 0 ? '①' : '②'} ${h}</span><span class="ckcount">${k.n}/${k.total}${k.ok ? ' ✓' : ''} ▾</span></button>
     <div class="bar"><i style="width:${k.total ? k.n / k.total * 100 : 100}%"></i></div>
-    <div class="small ${k.ok ? 'pos' : ''}" style="margin-top:8px">${k.ok ? t('check_ready') : t('check_lock')}</div>
-    <div id="ckBody" ${open ? '' : 'hidden'}>${checkGroups().map(([h, items], gi) => `<div class="cksub">${h}</div>` + items.map((it, i) => { const id = gi + '-' + i;
-      return `<label class="chk" style="margin:0;color:var(--tx);font-size:14.5px"><input type="checkbox" data-c="${id}" ${d.includes(id) ? 'checked' : ''}><span>${esc(it)}</span></label>`; }).join('')).join('')}
-      <div class="small" style="margin-top:8px">${t('check_reset')}</div></div></div>`;
+    <div class="small ${k.ok && (gi === 0 || groupState(0).ok) ? 'pos' : ''}" style="margin-top:8px">${msg}</div>
+    <div id="ckBody${gi}" ${open ? '' : 'hidden'}>${items.map((it, i) => { const id = gi + '-' + i;
+      return `<label class="chk" style="margin:0;color:var(--tx);font-size:14.5px"><input type="checkbox" data-c="${id}" ${d.includes(id) ? 'checked' : ''}><span>${esc(it)}</span></label>`; }).join('')}
+      <div class="small" style="margin-top:8px">${gi === 0 ? t('check_reset') : t('entry_reset')}</div></div></div>`;
 }
+const rerenderChecks = () => [0, 1].forEach(gi => { const c = $('#ckCard' + gi); if(c) c.outerHTML = checkCard(gi); });
 $('#view').addEventListener('change', e => { const c = e.target.closest('[data-c]'); if(!c) return; const id = c.dataset.c, d = todayChecks().done;
-  S.checks.done = c.checked ? [...new Set([...d, id])] : d.filter(x => x !== id); save(); CL_OPEN = true; $('#ckCard').outerHTML = checklistCard(); updateFab(); });
-$('#view').addEventListener('click', e => { if(!e.target.closest('#ckHead')) return; const b = $('#ckBody'); CL_OPEN = b.hidden; b.hidden = !CL_OPEN; });
+  S.checks.done = c.checked ? [...new Set([...d, id])] : d.filter(x => x !== id); save(); CL_OPEN[id.split('-')[0]] = true; rerenderChecks(); updateFab(); });
+$('#view').addEventListener('click', e => { const h = e.target.closest('.ckhead'); if(!h) return; const gi = h.dataset.g, b = $('#ckBody' + gi); CL_OPEN[gi] = b.hidden; b.hidden = !CL_OPEN[gi]; });
 $('#fab').onclick = () => {
   const k = checkState(); if(k.ok) return tradeForm();
-  toast(t('check_need', k.n, k.total)); if(cur !== 'home') go('home');
-  const c = $('#ckCard'); if(c){ $('#ckBody').hidden = false; c.scrollIntoView({behavior: 'smooth', block: 'start'}); c.classList.add('flash'); setTimeout(() => c.classList.remove('flash'), 1400); }
+  toast(k.first === 0 ? t('pre_need', k.a.n, k.a.total) : t('check_need', k.b.n, k.b.total)); if(cur !== 'home') go('home');
+  const c = $('#ckCard' + k.first); if(c){ $('#ckBody' + k.first).hidden = false; c.scrollIntoView({behavior: 'smooth', block: 'start'}); c.classList.add('flash'); setTimeout(() => c.classList.remove('flash'), 1400); }
 };
 
 function group(list, key){
@@ -181,7 +181,8 @@ home(){
   const mrows = Object.entries(months).sort((a,b)=>b[0].localeCompare(a[0])).slice(0,12);
   $('#view').innerHTML = `
   ${alert}
-  ${checklistCard()}
+  ${checkCard(0)}
+  ${checkCard(1)}
   <div class="card"><h3>${t('today')} — ${fmtDate(today())}${S.sel==='all'?` · <span class="${cls(tdAll.net)}">${usd(tdAll.net,true)}</span>`:''}</h3>${todayCards}</div>
   ${n ? `
   <div class="card"><h3>${t('overall')}</h3>
