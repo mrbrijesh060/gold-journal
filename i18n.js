@@ -17,7 +17,7 @@ en: {
   empty_trades: 'No trades yet.<br>Tap <b class="gold">+</b> to add a trade.',
   open: 'OPEN', rules_broken: 'rules broken', lot: 'lot',
   calc_title: 'Lot Size Calculator', account: 'Account', entry_price: 'Entry Price', stop_loss: 'Stop Loss', target_opt: 'Target (optional)', risk_usd: 'Risk $', risk_usd_pct: 'Risk $ ({0}%)',
-  calc_note: 'Formula: Lots = Risk $ ÷ (SL distance × {0} oz). 1 pip = $0.10 move. Change each account\'s settings in More → Accounts.',
+  calc_note: 'Lots = Risk $ ÷ (SL $ move × {0} oz). 1 pip = $0.10 price move, so 50 pips = $5 move. If your broker shows "points", 10 points = 1 pip.',
   calc_enter: 'Enter entry and stop loss.', lot_size: 'Lot Size', sl_too_big: 'Stop loss is too wide — even 0.01 lot exceeds your risk. Skip this trade.',
   sl_pips: 'SL pips', actual_risk: 'Actual risk', profit_tp: 'Profit if target hits', rr_low: 'R:R is below {0} — skip as per your rules.',
   review_new: '+ Write today\'s review', review_empty: 'Every day, write your plan before the market and your lesson after.', mood: 'mood',
@@ -41,6 +41,12 @@ en: {
   t_need: 'Date, Entry and Lots are required', t_need_sl: 'Stop Loss is required — no trade without a stop loss!', t_trade_saved: 'Trade saved', c_del_trade: 'Delete this trade?', t_deleted: 'Deleted',
   review_title: 'Daily Review', bias: 'Market Bias', this_day: 'This day', key_levels: 'Key Levels', plan: 'Today\'s Plan (before market)', mood_l: 'Mood (1-10)',
   good: 'What went well', bad: 'What went wrong', lesson: 'Today\'s Lesson', focus: 'Focus for tomorrow', del_review: 'Delete Review', t_date_req: 'Date is required', t_review_saved: 'Review saved', c_del_review: 'Delete this review?',
+  risk_by: 'Risk by', r_amt: 'Amount $', r_pct: '% of balance', risk_amt_l: 'Risk amount ($)', risk_pct_l: 'Risk (% of balance)',
+  eq_pct: '= {0}% of balance', eq_amt: '= {0} risk', calc_need_risk: 'Enter how much you want to risk.',
+  sl_in: 'Stop loss in', m_pips: 'Pips', m_usd: '$ Move', m_price: 'Price',
+  sl_pips_l: 'Stop loss (pips)', tp_pips_l: 'Target (pips, optional)', sl_usd_l: 'Stop loss ($ move)', tp_usd_l: 'Target ($ move, optional)',
+  entry_opt: 'Entry (optional)', sl_price_l: 'Stop loss price', tp_price_l: 'Target price (optional)', calc_enter2: 'Enter your stop loss.',
+  sl_move: 'SL $ move', per_001: 'Risk per 0.01 lot', place_sl: 'Place SL at', place_tp: 'Place TP at',
   locale: 'en-IN'
 },
 hi: {
@@ -59,7 +65,7 @@ hi: {
   empty_trades: 'कोई ट्रेड नहीं।<br><b class="gold">+</b> दबाकर ट्रेड जोड़ें।',
   open: 'खुली', rules_broken: 'नियम तोड़े', lot: 'लॉट',
   calc_title: 'लॉट साइज़ कैलकुलेटर', account: 'अकाउंट', entry_price: 'एंट्री प्राइस', stop_loss: 'स्टॉप लॉस', target_opt: 'टारगेट (वैकल्पिक)', risk_usd: 'रिस्क $', risk_usd_pct: 'रिस्क $ ({0}%)',
-  calc_note: 'फॉर्मूला: लॉट = रिस्क $ ÷ (SL दूरी × {0} oz)। 1 पिप = $0.10 मूव। हर अकाउंट की सेटिंग और → अकाउंट में बदलें।',
+  calc_note: 'लॉट = रिस्क $ ÷ (SL $ मूव × {0} oz)। 1 पिप = $0.10 प्राइस मूव, यानी 50 पिप्स = $5 मूव। अगर ब्रोकर "पॉइंट्स" दिखाता है तो 10 पॉइंट्स = 1 पिप।',
   calc_enter: 'एंट्री और स्टॉप लॉस डालें।', lot_size: 'लॉट साइज़', sl_too_big: 'स्टॉप लॉस बहुत बड़ा है — 0.01 लॉट भी आपके रिस्क से ज़्यादा है। यह ट्रेड छोड़ दें।',
   sl_pips: 'SL पिप्स', actual_risk: 'असली रिस्क', profit_tp: 'टारगेट हिट पर प्रॉफिट', rr_low: 'R:R {0} से कम है — नियम के अनुसार छोड़ दें।',
   review_new: '+ आज का रिव्यू लिखें', review_empty: 'हर दिन मार्केट से पहले प्लान और बाद में सीख लिखें।', mood: 'मूड',
@@ -83,6 +89,12 @@ hi: {
   t_need: 'तारीख, एंट्री और लॉट ज़रूरी हैं', t_need_sl: 'स्टॉप लॉस ज़रूरी है — बिना SL ट्रेड नहीं!', t_trade_saved: 'ट्रेड सेव हो गई', c_del_trade: 'यह ट्रेड डिलीट करें?', t_deleted: 'डिलीट हो गई',
   review_title: 'डेली रिव्यू', bias: 'मार्केट बायस', this_day: 'इस दिन', key_levels: 'की लेवल्स', plan: 'आज का प्लान (मार्केट से पहले)', mood_l: 'मूड (1-10)',
   good: 'क्या अच्छा हुआ', bad: 'क्या गलती हुई', lesson: 'आज की सीख', focus: 'कल का फ़ोकस', del_review: 'रिव्यू डिलीट करें', t_date_req: 'तारीख ज़रूरी है', t_review_saved: 'रिव्यू सेव हो गया', c_del_review: 'यह रिव्यू डिलीट करें?',
+  risk_by: 'रिस्क किस हिसाब से', r_amt: 'राशि $', r_pct: 'बैलेंस का %', risk_amt_l: 'रिस्क राशि ($)', risk_pct_l: 'रिस्क (बैलेंस का %)',
+  eq_pct: '= बैलेंस का {0}%', eq_amt: '= {0} रिस्क', calc_need_risk: 'कितना रिस्क लेना है, वह डालें।',
+  sl_in: 'स्टॉप लॉस किसमें', m_pips: 'पिप्स', m_usd: '$ मूव', m_price: 'प्राइस',
+  sl_pips_l: 'स्टॉप लॉस (पिप्स)', tp_pips_l: 'टारगेट (पिप्स, वैकल्पिक)', sl_usd_l: 'स्टॉप लॉस ($ मूव)', tp_usd_l: 'टारगेट ($ मूव, वैकल्पिक)',
+  entry_opt: 'एंट्री (वैकल्पिक)', sl_price_l: 'स्टॉप लॉस प्राइस', tp_price_l: 'टारगेट प्राइस (वैकल्पिक)', calc_enter2: 'अपना स्टॉप लॉस डालें।',
+  sl_move: 'SL $ मूव', per_001: '0.01 लॉट पर रिस्क', place_sl: 'SL यहाँ लगाएँ', place_tp: 'TP यहाँ लगाएँ',
   locale: 'hi-IN'
 }
 };
