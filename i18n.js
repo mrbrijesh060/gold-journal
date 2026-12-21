@@ -59,6 +59,13 @@ en: {
   pre_lock: 'Do this first — once a day, before you start trading.', pre_ready: 'Daily preparation done.', pre_first: 'Also finish Daily preparation above to unlock the + button.',
   pre_need: 'Complete Daily preparation first ({0}/{1} done).',
   mood_angry: 'Angry', mood_stress: 'Stressed', mood_ok: 'Neutral', mood_good: 'Good', mood_great: 'Great',
+  tf_title: 'Trend — multi-timeframe', tf_hint: 'Do your analysis, then mark each timeframe. Tap again to clear.',
+  tf_W1: '1 Week', tf_D1: '1 Day', tf_H4: '4 Hour', tf_H1: '1 Hour', tf_M15: '15 Min', tf_bull: 'Bullish', tf_bear: 'Bearish', tf_w_bull: 'bullish', tf_w_bear: 'bearish',
+  tf_trend: 'Overall trend', tf_res_bull: 'BULLISH', tf_res_bear: 'BEARISH', tf_res_mixed: 'MIXED', tf_none: 'Mark at least one timeframe to see the trend.',
+  tf_strength: '{0}% bullish · {1}% bearish', tf_all: 'All 5 timeframes agree — strong {0} trend.',
+  tf_pull: 'Bigger timeframes are {0} but 1H/15m are {1} — looks like a pullback. Wait for 1H/15m to turn {0} again.',
+  tf_mixed_note: 'Bullish and bearish are equal — no clear trend.', tf_missing: 'Not marked yet: {0}',
+  tf_weights: 'Bigger timeframes count more: 1W ×5, 1D ×4, 4H ×3, 1H ×2, 15m ×1.', tf_updated: 'Updated {0}', tf_reset: 'Clear all',
   locale: 'en-IN'
 },
 hi: {
@@ -119,6 +126,13 @@ hi: {
   pre_lock: 'यह पहले करें — दिन में एक बार, ट्रेडिंग शुरू करने से पहले।', pre_ready: 'दिन की तैयारी पूरी।', pre_first: '+ बटन खोलने के लिए ऊपर दिन की तैयारी भी पूरी करें।',
   pre_need: 'पहले दिन की तैयारी पूरी करें ({0}/{1} पूरी)।',
   mood_angry: 'गुस्सा', mood_stress: 'तनाव', mood_ok: 'ठीक-ठाक', mood_good: 'अच्छा', mood_great: 'बढ़िया',
+  tf_title: 'ट्रेंड — मल्टी-टाइमफ्रेम', tf_hint: 'अपना एनालिसिस करके हर टाइमफ्रेम चुनें। हटाने के लिए दोबारा टैप करें।',
+  tf_W1: '1 हफ़्ता', tf_D1: '1 दिन', tf_H4: '4 घंटे', tf_H1: '1 घंटा', tf_M15: '15 मिनट', tf_bull: 'बुलिश', tf_bear: 'बेयरिश', tf_w_bull: 'बुलिश', tf_w_bear: 'बेयरिश',
+  tf_trend: 'कुल ट्रेंड', tf_res_bull: 'बुलिश', tf_res_bear: 'बेयरिश', tf_res_mixed: 'मिक्स्ड', tf_none: 'ट्रेंड देखने के लिए कम से कम एक टाइमफ्रेम चुनें।',
+  tf_strength: '{0}% बुलिश · {1}% बेयरिश', tf_all: 'पाँचों टाइमफ्रेम एक तरफ़ — मज़बूत {0} ट्रेंड।',
+  tf_pull: 'बड़े टाइमफ्रेम {0} हैं पर 1H/15m {1} — यह पुलबैक लगता है। 1H/15m के फिर से {0} होने का इंतज़ार करें।',
+  tf_mixed_note: 'बुलिश और बेयरिश बराबर हैं — कोई साफ़ ट्रेंड नहीं।', tf_missing: 'अभी नहीं चुने: {0}',
+  tf_weights: 'बड़े टाइमफ्रेम का वज़न ज़्यादा: 1W ×5, 1D ×4, 4H ×3, 1H ×2, 15m ×1।', tf_updated: 'अपडेट: {0}', tf_reset: 'सब हटाएँ',
   locale: 'hi-IN'
 }
 };

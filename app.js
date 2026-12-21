@@ -12,7 +12,7 @@ const DEF = {
     ...DEF_TEXT_LISTS.en
   },
   lang: '', accounts: [], sel: 'all', calcPref: {tab: 'size', sl: 'pips', risk: 'amt', pm: 'pips', dir: 'BUY', more: false},
-  trades: [], days: [], checks: {date: '', done: []}
+  trades: [], days: [], checks: {date: '', done: []}, tf: {v: {}, at: 0}
 };
 const ACC_DEF = {balance: 1000, riskPct: 1, dailyLossPct: 3, maxTrades: 3, contract: 100};
 const TEXT_LISTS = ['checkPre', 'checkEntry', 'rules'];
@@ -127,6 +127,45 @@ const rerenderChecks = () => [0, 1].forEach(gi => { const c = $('#ckCard' + gi);
 $('#view').addEventListener('change', e => { const c = e.target.closest('[data-c]'); if(!c) return; const id = c.dataset.c, d = todayChecks().done;
   S.checks.done = c.checked ? [...new Set([...d, id])] : d.filter(x => x !== id); save(); CL_OPEN[id.split('-')[0]] = true; rerenderChecks(); updateFab(); });
 $('#view').addEventListener('click', e => { const h = e.target.closest('.ckhead'); if(!h) return; const gi = h.dataset.g, b = $('#ckBody' + gi); CL_OPEN[gi] = b.hidden; b.hidden = !CL_OPEN[gi]; });
+/* ---------- Trend: multi-timeframe bias. User apna analysis tick karta hai, app weighted trend batata hai ---------- */
+const TFS = [['W1', 5], ['D1', 4], ['H4', 3], ['H1', 2], ['M15', 1]];
+const TF_SHORT = {W1: '1W', D1: '1D', H4: '4H', H1: '1H', M15: '15m'};
+function trendCalc(){
+  const v = (S.tf && S.tf.v) || {}, w = k => TFS.find(x => x[0] === k)[1];
+  const score = keys => keys.reduce((a, k) => a + (v[k] === 'bull' ? w(k) : v[k] === 'bear' ? -w(k) : 0), 0);
+  let bull = 0, bear = 0; TFS.forEach(([k, x]) => { if(v[k] === 'bull') bull += x; else if(v[k] === 'bear') bear += x; });
+  const marked = TFS.filter(([k]) => v[k] === 'bull' || v[k] === 'bear').length;
+  return {bull, bear, marked, dir: !marked ? '' : bull > bear ? 'bull' : bear > bull ? 'bear' : 'mixed',
+    htf: Math.sign(score(['W1', 'D1', 'H4'])), ltf: Math.sign(score(['H1', 'M15'])), missing: TFS.filter(([k]) => !v[k]).map(([k]) => TF_SHORT[k])};
+}
+function trendCard(){
+  const v = (S.tf && S.tf.v) || {}, T = trendCalc(), word = s => t('tf_w_' + (s > 0 ? 'bull' : 'bear'));
+  const rows = TFS.map(([k]) => `<div class="tfrow"><span class="tfl">${t('tf_' + k)}</span><div class="tfseg">${['bull', 'bear'].map(d =>
+    `<button type="button" data-tf="${k}" data-tfd="${d}" class="${d} ${v[k] === d ? 'on' : ''}">${d === 'bull' ? '▲' : '▼'} ${t('tf_' + d)}</button>`).join('')}</div></div>`).join('');
+  let res = `<div class="small" style="margin-top:12px">${t('tf_none')}</div>`;
+  if(T.marked){
+    const pb = Math.round(T.bull / (T.bull + T.bear) * 100);
+    const note = T.marked === 5 && (!T.bull || !T.bear) ? t('tf_all', word(T.bull ? 1 : -1))
+      : T.dir === 'mixed' ? t('tf_mixed_note')
+      : T.htf && T.ltf && T.htf !== T.ltf ? t('tf_pull', word(T.htf), word(T.ltf)) : '';
+    res = `<div class="tfres ${T.dir}"><div class="k">${t('tf_trend')}</div>
+      <div class="tfbig">${T.dir === 'bull' ? '📈' : T.dir === 'bear' ? '📉' : '⚖️'} ${t('tf_res_' + T.dir)}</div>
+      <div class="tfbar"><i class="b" style="width:${pb}%"></i><i class="s" style="width:${100 - pb}%"></i></div>
+      <div class="small" style="margin-top:6px">${t('tf_strength', pb, 100 - pb)}</div>
+      ${note ? `<div class="tfnote">${note}</div>` : ''}
+      ${T.missing.length ? `<div class="small" style="margin-top:6px">${t('tf_missing', T.missing.join(', '))}</div>` : ''}</div>`;
+  }
+  const at = S.tf && S.tf.at ? t('tf_updated', new Date(S.tf.at).toLocaleString(t('locale'), {weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'})) : '';
+  return `<div class="card" id="tfCard"><h3>📊 ${t('tf_title')}</h3><div class="small" style="margin:-4px 0 6px">${t('tf_hint')}</div>${rows}${res}
+    <div class="small" style="margin-top:10px">${t('tf_weights')}</div>
+    <div class="tffoot"><span class="small">${at}</span>${T.marked ? `<button type="button" class="tfclear" id="tfClear">${t('tf_reset')}</button>` : ''}</div></div>`;
+}
+$('#view').addEventListener('click', e => {
+  const b = e.target.closest('[data-tf]'), clear = e.target.closest('#tfClear'); if(!b && !clear) return;
+  if(!S.tf || !S.tf.v) S.tf = {v: {}, at: 0};
+  if(b){ const k = b.dataset.tf, d = b.dataset.tfd; S.tf.v[k] = S.tf.v[k] === d ? '' : d; } else S.tf.v = {};
+  S.tf.at = Date.now(); save(); $('#tfCard').outerHTML = trendCard();
+});
 $('#fab').onclick = () => {
   const k = checkState(); if(k.ok) return tradeForm();
   toast(k.first === 0 ? t('pre_need', k.a.n, k.a.total) : t('check_need', k.b.n, k.b.total)); if(cur !== 'home') go('home');
@@ -187,6 +226,7 @@ home(){
   $('#view').innerHTML = `
   ${alert}
   ${checkCard(0)}
+  ${trendCard()}
   ${checkCard(1)}
   <div class="card"><h3>${t('today')} — ${fmtDate(today())}${S.sel==='all'?` · <span class="${cls(tdAll.net)}">${usd(tdAll.net,true)}</span>`:''}</h3>${todayCards}</div>
   ${n ? `

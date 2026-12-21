@@ -134,3 +134,23 @@ body.calcmode main{padding-bottom:calc(175px + env(safe-area-inset-bottom))}
 .moods button.on{border-color:var(--gold);background:rgba(212,175,55,.14);color:var(--gold);transform:scale(1.06)}
 .moods button.on .me{filter:none;opacity:1}
 .mood-e{font-size:17px;margin-left:4px}
+
+/* ---------- Home: multi-timeframe trend ---------- */
+.tfrow{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}
+.tfl{width:70px;flex:none;font-weight:700;font-size:14px;color:var(--tx)}
+.tfseg{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.tfseg button{border:1px solid var(--line);background:var(--card2);color:var(--mut);border-radius:10px;padding:9px 4px;font-weight:700;font-size:13.5px}
+.tfseg button.bull.on{background:rgba(46,204,113,.18);border-color:var(--grn);color:var(--grn)}
+.tfseg button.bear.on{background:rgba(255,92,92,.16);border-color:var(--red);color:var(--red)}
+.tfres{margin-top:12px;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.tfres .k{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.6px}
+.tfbig{font-size:26px;font-weight:800;margin:4px 0 8px}
+.tfres.bull .tfbig{color:var(--grn)}
+.tfres.bear .tfbig{color:var(--red)}
+.tfres.mixed .tfbig{color:var(--gold)}
+.tfbar{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--line)}
+.tfbar .b{background:var(--grn)}
+.tfbar .s{background:var(--red)}
+.tfnote{font-size:13px;margin-top:8px;color:var(--tx);line-height:1.45}
+.tffoot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;min-height:20px}
+.tfclear{background:none;border:1px solid var(--line);color:var(--mut);border-radius:999px;padding:6px 12px;font-size:12.5px}
