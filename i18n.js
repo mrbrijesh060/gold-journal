@@ -73,7 +73,8 @@ en: {
   total_bal: 'Total balance', pnl_title: 'Account profit / loss', pnl_note: 'Enter the day\'s result for each account. The account balance updates when you save. Leave it empty if you did not trade.',
   pnl_profit: 'Profit', pnl_loss: 'Loss', pnl_use: 'Use trades total: {0}', t_day_open: 'Opened the saved review for this date', c_del_pnl: 'Its profit / loss will also be taken out of the account balances.',
   comm_mode: 'Commission', comm_in: 'Already included in profit/loss', comm_add: 'Charged separately', comm_incl: 'commission {0} already included',
-  pl_which: 'Profit or loss?', amount: 'Amount', brokerage: 'Brokerage', final_pnl: 'Final PnL', t_need_pl: 'Select Profit or Loss',
+  pl_which: 'Profit or loss?', amount: 'Amount', brokerage: 'Brokerage', final_pnl: 'Final PnL', t_need_pl: 'Select Profit or Loss for this amount',
+  breakeven: 'Breakeven', result_l: 'Result', be_limit: 'Breakeven if final PnL is under $ (all accounts)', be_note: 'Amount is optional here. If there was a small profit or loss (under {0}), choose which and enter it.', t_be_big: 'Breakeven amount must be under {0}. Choose Profit or Loss.',
   locale: 'en-IN'
 },
 hi: {
@@ -149,6 +150,7 @@ hi: {
   pnl_profit: 'प्रॉफ़िट', pnl_loss: 'लॉस', pnl_use: 'ट्रेड्स का जोड़ भरें: {0}', t_day_open: 'इस तारीख का सेव रिव्यू खोला गया', c_del_pnl: 'इसका प्रॉफ़िट / लॉस अकाउंट बैलेंस से भी हट जाएगा।',
   comm_mode: 'कमीशन', comm_in: 'प्रॉफिट/लॉस में पहले से शामिल', comm_add: 'अलग से कटता है', comm_incl: 'कमीशन {0} पहले से शामिल',
   pl_which: 'प्रॉफ़िट या लॉस?', amount: 'रकम', brokerage: 'ब्रोकरेज', final_pnl: 'फ़ाइनल PnL', t_need_pl: 'प्रॉफ़िट या लॉस चुनें',
+  breakeven: 'ब्रेकईवन', result_l: 'नतीजा', be_limit: 'फ़ाइनल PnL इतने $ से कम हो तो ब्रेकईवन (सभी अकाउंट)', be_note: 'यहाँ रकम ज़रूरी नहीं। छोटा प्रॉफ़िट या लॉस ({0} से कम) हुआ हो तो चुनकर भरें।', t_be_big: 'ब्रेकईवन की रकम {0} से कम होनी चाहिए। प्रॉफ़िट या लॉस चुनें।',
   locale: 'hi-IN'
 }
 };

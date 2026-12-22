@@ -2,7 +2,7 @@
    Saara dikhne wala text i18n.js me hai (English + Hindi). */
 const KEY = 'goldJournal_v1';
 const DEF = {
-  settings: {balance: 1000, riskPct: 1, dailyLossPct: 3, maxTrades: 3, contract: 100, minRR: 2, pipsPerUsd: 100},
+  settings: {balance: 1000, riskPct: 1, dailyLossPct: 3, maxTrades: 3, contract: 100, minRR: 2, pipsPerUsd: 100, beUsd: 5},
   lists: {
     setups: ['Breakout','Pullback / Retest','Order Block','FVG','Liquidity Sweep','PDH','PDL','PWH','PWL','Reversal','Other'],
     sessions: ['Asian','London','New York','London-NY Overlap'],
@@ -97,6 +97,10 @@ function toast(x){ const e = $('#toast'); e.textContent = x; e.classList.add('sh
 // Commission: 'in' = broker ke profit/loss me pehle se shamil (dobara mat kaato, default), 'add' = alag se katta hai
 // (Sirf purani, price wali trades ke liye. Nayi trade: PnL = profit/loss rakam (pl) - brokerage)
 const commIn = id => acc(id).commMode !== 'add';
+// Breakeven: khud chuna ho, ya Final PnL $5 (settings.beUsd) se kam ho. Rakam phir bhi poori ginti hai
+const BEU = () => { const v = num(S.settings.beUsd); return v == null || v < 0 ? 5 : v; };
+const resultOf = (net, be) => net == null ? 'OPEN' : be || Math.round(net * 100) === 0 || Math.round(Math.abs(net) * 100) < Math.round(BEU() * 100) ? 'BE' : net > 0 ? 'WIN' : 'LOSS';
+const beTag = c => c.result === 'BE' ? `<span class="tag BE">${t('breakeven')}</span>` : '';
 function calc(tr){
   const cs = acc(tr.acc).contract, e = num(tr.entry), sl = num(tr.sl), tp = num(tr.tp), lots = num(tr.lots), x = num(tr.exit), c = commIn(tr.acc) ? 0 : num(tr.comm) || 0;
   const r = {};
@@ -108,7 +112,7 @@ function calc(tr){
     const g = num(tr.pl); r.open = g == null; r.pips = null; r.gross = g; r.fee = Math.abs(num(tr.comm) || 0);
     r.net = g == null ? null : Math.round((g - r.fee) * 100) / 100;
     r.R = (r.net != null && r.risk) ? r.net / r.risk : null;
-    r.result = r.net == null ? 'OPEN' : r.net > 0 ? 'WIN' : r.net < 0 ? 'LOSS' : 'BE';
+    r.result = resultOf(r.net, tr.be);
     return r;
   }
   r.open = x == null;
@@ -116,7 +120,7 @@ function calc(tr){
   r.gross = (e!=null && x!=null && lots!=null) ? (x-e)*dir*lots*cs : null;
   r.net = r.gross == null ? null : r.gross - c;
   r.R = (r.net!=null && r.risk) ? r.net/r.risk : null;
-  r.result = r.net == null ? 'OPEN' : r.net > 0 ? 'WIN' : r.net < 0 ? 'LOSS' : 'BE';
+  r.result = resultOf(r.net, tr.be);
   return r;
 }
 // Trade ki chhoti line: nayi me rakam aur brokerage, purani me entry → exit
@@ -217,12 +221,12 @@ $('#fab').onclick = () => {
 
 function group(list, key){
   const m = {};
-  list.forEach(x => { const k = x[key] || '—'; const c = calc(x); (m[k] ||= {n:0,w:0,net:0}); m[k].n++; if(c.net>0) m[k].w++; m[k].net += c.net; });
+  list.forEach(x => { const k = x[key] || '—'; const c = calc(x); (m[k] ||= {n:0,w:0,d:0,net:0}); m[k].n++; if(c.result==='WIN') m[k].w++; if(c.result!=='BE') m[k].d++; m[k].net += c.net; });
   return Object.entries(m).sort((a,b)=>b[1].net-a[1].net);
 }
 function groupTable(title, rows, showWR=true){
   if(!rows.length) return '';
-  return `<div class="card"><h3>${title}</h3><table><tr><th></th><th>${t('th_trades')}</th>${showWR?`<th>${t('th_win')}</th>`:''}<th>${t('th_net')}</th></tr>${rows.map(([k,v])=>`<tr><td>${esc(k)}</td><td>${v.n}</td>${showWR?`<td>${pct(v.w/v.n)}</td>`:''}<td class="${cls(v.net)}">${usd(v.net)}</td></tr>`).join('')}</table></div>`;
+  return `<div class="card"><h3>${title}</h3><table><tr><th></th><th>${t('th_trades')}</th>${showWR?`<th>${t('th_win')}</th>`:''}<th>${t('th_net')}</th></tr>${rows.map(([k,v])=>`<tr><td>${esc(k)}</td><td>${v.n}</td>${showWR?`<td>${v.d?pct(v.w/v.d):'–'}</td>`:''}<td class="${cls(v.net)}">${usd(v.net)}</td></tr>`).join('')}</table></div>`;
 }
 const stat = (k, v, c='') => `<div class="stat"><div class="k">${k}</div><div class="v ${c}">${v}</div></div>`;
 
@@ -246,7 +250,7 @@ const VIEWS = {
 home(){
   const c = closed(), cs = c.map(calc);
   const showAcc = S.sel === 'all' ? S.accounts : [acc(S.sel)];
-  const n = c.length, wins = cs.filter(x=>x.net>0), loss = cs.filter(x=>x.net<0);
+  const n = c.length, wins = cs.filter(x=>x.result==='WIN'), loss = cs.filter(x=>x.result==='LOSS');
   const net = cs.reduce((a,x)=>a+x.net,0), gw = wins.reduce((a,x)=>a+x.net,0), gl = loss.reduce((a,x)=>a+x.net,0);
   const Rs = cs.filter(x=>x.R!=null).map(x=>x.R);
   const rulesKnown = VT().filter(x=>x.rules), rulesYes = rulesKnown.filter(x=>x.rules==='YES');
@@ -282,7 +286,8 @@ home(){
   <div class="card"><h3>${t('overall')}</h3>
     <div class="big ${cls(net)}">${usd(net,true)}</div><div class="small">${t('net_after', n)}</div>
     <div class="grid" style="margin-top:12px">
-      ${stat(t('win_rate'), pct(wins.length/n))}
+      ${stat(t('win_rate'), wins.length+loss.length ? pct(wins.length/(wins.length+loss.length)) : '–')}
+      ${stat(t('breakeven'), n-wins.length-loss.length)}
       ${stat(t('pf'), gl ? (gw/Math.abs(gl)).toFixed(2) : '–')}
       ${stat(t('avg_win'), wins.length?usd(gw/wins.length):'–', 'pos')}
       ${stat(t('avg_loss'), loss.length?usd(gl/loss.length):'–', 'neg')}
@@ -313,7 +318,7 @@ trades(){
   sorted.forEach(x => {
     if(x.date !== last){ last = x.date; const d = dayStats(x.date); html += `<div class="dayh"><span>${fmtDate(x.date)}</span><b class="${cls(d.net)}">${usd(d.net,true)}</b></div>`; }
     const c = calc(x);
-    html += `<div class="trade" data-id="${x.id}"><div style="flex:1;min-width:0"><div style="display:flex;gap:6px;align-items:center"><span class="tag ${x.dir}">${x.dir}</span>${c.open?`<span class="tag OPEN">${t('open')}</span>`:''}<b style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(x.setup||'—')}</b></div>
+    html += `<div class="trade" data-id="${x.id}"><div style="flex:1;min-width:0"><div style="display:flex;gap:6px;align-items:center"><span class="tag ${x.dir}">${x.dir}</span>${c.open?`<span class="tag OPEN">${t('open')}</span>`:''}${beTag(c)}<b style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(x.setup||'—')}</b></div>
       <div class="small" style="margin-top:4px">${S.sel==='all'?'<span class="gold">'+esc(acc(x.acc).name)+'</span> · ':''}${esc(x.session||'')} · ${esc(x.lots)} ${t('lot')} · ${tradeLine(x, c)}${x.rules==='NO'?` · <span class="neg">${t('rules_broken')}</span>`:''}</div></div>
       <div style="text-align:right"><div class="${cls(c.net)}" style="font-weight:700">${c.open?'–':usd(c.net,true)}</div><div class="small">${c.R!=null?c.R.toFixed(2)+'R':''} ${c.pips!=null?'· '+c.pips.toFixed(0)+'p':''}</div></div></div>`;
   });
@@ -439,7 +444,7 @@ history(){
     const body = !open ? '' : `<div class="hbody">
       <h4>${t('check_pre')}</h4>${h.pre ? h.pre.map(x => `<div class="hck ${x[1] ? '' : 'mut'}">${x[1] ? '✅' : '⬜'} ${esc(x[0])}</div>`).join('') : `<div class="small">${t('h_none')}</div>`}
       <h4>${t('h_trend')}</h4>${T && T.dir ? `<div class="hchips">${TFS.map(([k]) => h.tf[k] ? `<span class="${h.tf[k] === 'bull' ? 'pos' : 'neg'}">${TF_SHORT[k]} ${h.tf[k] === 'bull' ? '▲' : '▼'}</span>` : `<span>${TF_SHORT[k]} –</span>`).join('')}</div><div class="small" style="margin-top:6px"><b>${t('tf_res_' + T.dir)}</b> · ${t('tf_strength', Math.round(T.bull / (T.bull + T.bear) * 100), 100 - Math.round(T.bull / (T.bull + T.bear) * 100))}</div>` : `<div class="small">${t('h_none')}</div>`}
-      <h4>${t('nav_trades')}</h4>${tr.length ? tr.map(x => { const c = calc(x); return `<div class="htr" data-ht="${esc(x.id)}"><div style="flex:1;min-width:0"><span class="tag ${x.dir}">${x.dir}</span> <b>${esc(x.setup || '—')}</b><div class="small">${esc(acc(x.acc).name)} · ${esc(x.lots)} ${t('lot')} · ${tradeLine(x, c)}${x.chk ? ' · ☑ ' + esc(x.chk) : ''}</div>${x.notes ? `<div class="small">${esc(x.notes)}</div>` : ''}</div><b class="${cls(c.net)}">${c.open ? t('open') : usd(c.net, true)}</b></div>`; }).join('') : `<div class="small">${t('h_none')}</div>`}
+      <h4>${t('nav_trades')}</h4>${tr.length ? tr.map(x => { const c = calc(x); return `<div class="htr" data-ht="${esc(x.id)}"><div style="flex:1;min-width:0"><span class="tag ${x.dir}">${x.dir}</span> ${beTag(c)} <b>${esc(x.setup || '—')}</b><div class="small">${esc(acc(x.acc).name)} · ${esc(x.lots)} ${t('lot')} · ${tradeLine(x, c)}${x.chk ? ' · ☑ ' + esc(x.chk) : ''}</div>${x.notes ? `<div class="small">${esc(x.notes)}</div>` : ''}</div><b class="${cls(c.net)}">${c.open ? t('open') : usd(c.net, true)}</b></div>`; }).join('') : `<div class="small">${t('h_none')}</div>`}
       ${ap.length ? `<h4>${t('pnl_title')}</h4>${ap.map(a => `<div class="row"><span>${esc(a.name)}</span><b class="${cls(pnlOf(d, a.id))}">${usd(pnlOf(d, a.id), true)}</b></div>`).join('')}` : ''}
       <h4>${t('review_title')}</h4>${r ? line(t('mood_l'), r.mood ? moodEmoji(r.mood) + ' ' + t('mood_' + moodKey(r.mood)) : '') + line(t('bias'), r.bias) + line(t('key_levels'), r.levels) + line(t('plan'), r.plan) + line(t('good'), r.good) + line(t('bad'), r.bad) + line(t('lesson'), r.lesson) + line(t('focus'), r.focus) : `<div class="small">${t('h_none')}</div>`}
       <button type="button" class="tfclear" style="margin-top:10px" data-hr="${d}">✏️ ${r ? t('h_edit') : t('h_write')}</button></div>`;
@@ -467,6 +472,7 @@ more(){
       ${S.accounts.length>1?`<button class="btn danger" style="padding:9px;font-size:14px;margin-top:10px" data-delacc="${a.id}">${t('remove_acc')}</button>`:''}</div>`).join('')}
     <button class="btn ghost" id="addAcc">${t('add_acc')}</button>
     <label>${t('min_rr')}</label><input id="sQ" inputmode="decimal" value="${S.settings.minRR}">
+    <label>${t('be_limit')}</label><input id="sBE" inputmode="decimal" value="${BEU()}">
     <label>${t('pips_usd')}</label><input id="sPP" inputmode="decimal" value="${PPD()}">
     <div class="small" id="sPPn" style="margin-top:6px">${t('pips_usd_note', PPD(), pipUsd())}</div>
     <div class="small" style="margin-top:8px">${t('oz_note')}</div>
@@ -486,8 +492,8 @@ more(){
   $('#saveSet').onclick = () => {
     const out = []; let bad = false;
     document.querySelectorAll('[data-acc]').forEach(box => { const o = {id: box.dataset.acc, commMode: acc(box.dataset.acc).commMode || 'in'}; box.querySelectorAll('[data-k]').forEach(inp => { const k = inp.dataset.k; if(k==='name') o.name = inp.value.trim() || 'Account'; else { const v = num(inp.value); if(v==null || v<0 || (v===0 && k!=='balance')) bad = true; o[k] = v; } }); out.push(o); });
-    const rr = num($('#sQ').value), pp = num($('#sPP').value); if(bad || !rr || rr<=0 || !(pp > 0)) return toast(t('t_bad_num'));
-    S.accounts = out; S.settings.minRR = rr; S.settings.pipsPerUsd = pp; save(); renderSwitch(); $('#sPPn').textContent = t('pips_usd_note', PPD(), pipUsd()); toast(t('t_acc_saved'));
+    const rr = num($('#sQ').value), pp = num($('#sPP').value), be = num($('#sBE').value); if(bad || be == null || be < 0 || !rr || rr<=0 || !(pp > 0)) return toast(t('t_bad_num'));
+    S.accounts = out; S.settings.minRR = rr; S.settings.beUsd = be; S.settings.pipsPerUsd = pp; save(); renderSwitch(); $('#sPPn').textContent = t('pips_usd_note', PPD(), pipUsd()); toast(t('t_acc_saved'));
   };
   $('#addAcc').onclick = () => { const id = 'a' + uid(); S.accounts.push({id, name: 'Account ' + (S.accounts.length+1), ...ACC_DEF}); save(); renderSwitch(); VIEWS.more(); };
   document.querySelectorAll('[data-delacc]').forEach(b => b.onclick = () => { const id = b.dataset.delacc, n = S.trades.filter(x=>x.acc===id).length;
@@ -526,7 +532,8 @@ function tradeForm(tr){
   const SL = S.lists.setups.includes('Other') ? S.lists.setups : [...S.lists.setups, 'Other'];
   // Purani (price wali) trade kholne par uska nateeja rakam me badal kar dikhao
   const oldT = !isNew && tr.pl === undefined, c0 = calc(tr), pl0 = isNew || c0.gross == null ? null : money(c0.gross);
-  const plSide = pl0 == null || pl0 === 0 ? '' : pl0 < 0 ? 'LOSS' : 'PROFIT', fee0 = oldT ? (commIn(tr.acc) || !num(tr.comm) ? '' : num(tr.comm)) : tr.comm ?? '';
+  const pmSide = pl0 == null || pl0 === 0 ? '' : pl0 < 0 ? 'LOSS' : 'PROFIT', plSide = tr.be ? 'BE' : pmSide, fee0 = oldT ? (commIn(tr.acc) || !num(tr.comm) ? '' : num(tr.comm)) : tr.comm ?? '';
+  const plLab = v => v === 'BE' ? t('breakeven') : v === 'LOSS' ? '− ' + t('pnl_loss') : '+ ' + t('pnl_profit');
   const isCustom = !!tr.setup && !SL.includes(tr.setup);
   const customSetups = [...new Set(S.trades.map(x => x.setup).filter(x => x && !SL.includes(x)))];
   openSheet(`<div class="top"><h2>${isNew?t('trade_new'):t('trade_edit')}</h2><button class="x" onclick="closeSheet()">✕</button></div>
@@ -536,8 +543,9 @@ function tradeForm(tr){
     <div id="tStOw" ${isCustom || tr.setup === 'Other' ? '' : 'hidden'}><input id="tStO" list="tStL" autocomplete="off" style="margin-top:8px" placeholder="${t('setup_other_ph')}" aria-label="${t('setup_other_ph')}" value="${isCustom ? esc(tr.setup) : ''}"><datalist id="tStL">${customSetups.map(x => `<option value="${esc(x)}">`).join('')}</datalist></div>
     <label>${t('direction')}</label>${seg('tDir',['BUY','SELL'],tr.dir)}
     <div class="f3"><div><label>${t('lots')}</label><input id="tL" inputmode="decimal" value="${tr.lots??''}" placeholder="0.01"></div><div><label>${t('entry_time')}</label><input type="time" id="tEt" value="${tr.entryTime||''}"></div><div><label>${t('exit_time')}</label><input type="time" id="tXt" value="${tr.exitTime||''}"></div></div>
-    <label>${t('pl_which')}</label>${seg('tPL',['PROFIT','LOSS'],plSide,v=>v==='LOSS'?'− '+t('pnl_loss'):'+ '+t('pnl_profit'))}
-    <div class="f2"><div><label>${t('amount')} $ <span class="small">${t('blank_open')}</span></label><input id="tX" inputmode="decimal" placeholder="0.00" value="${pl0 == null ? '' : Math.abs(pl0)}"></div><div><label>${t('brokerage')} $</label><input id="tC" inputmode="decimal" value="${esc(fee0)}" placeholder="0"></div></div>
+    <label>${t('pl_which')}</label>${seg('tPL',['PROFIT','LOSS','BE'],plSide,plLab)}
+    <div id="tBEw" ${tr.be ? '' : 'hidden'}><div class="small" style="margin:8px 0 6px">${t('be_note', usd(BEU()))}</div>${seg('tBS',['PROFIT','LOSS'],pmSide,plLab)}</div>
+    <div class="f2"><div><label>${t('amount')} $ <span class="small">${t('blank_open')}</span></label><input id="tX" inputmode="decimal" placeholder="0.00" value="${pl0 == null || (tr.be && pl0 === 0) ? '' : Math.abs(pl0)}"></div><div><label>${t('brokerage')} $</label><input id="tC" inputmode="decimal" value="${esc(fee0)}" placeholder="0"></div></div>
     <div class="preview" id="tPrev"></div>
     <label>${t('rules_q')}</label>${seg('tRu',['YES','NO'],tr.rules,yn)}
     <div class="f2"><div><label>${t('emotion')}</label><select id="tEm">${opts(S.lists.emotions, tr.emotion)}</select></div><div><label>${t('mistake')}</label><select id="tMi">${opts(S.lists.mistakes, tr.mistake)}</select></div></div>
@@ -546,23 +554,26 @@ function tradeForm(tr){
     ${isNew?'':`<button class="btn danger" id="tDel">${t('del_trade')}</button>`}`);
   const setupVal = () => { const v = $('#tSt').value; if(v !== 'Other') return v; const w = $('#tStO').value.trim(); return SL.find(x => x.toLowerCase() === w.toLowerCase()) || w || 'Other'; };
   // Rakam: '' = khuli trade, NaN = galat number ya Profit/Loss nahi chuna
-  const plVal = () => { const s = $('#tX').value.trim(); if(!s) return ''; const v = num(s), d = segVal('tPL'); return v == null || v < 0 || (v > 0 && !d) ? NaN : v * (d === 'LOSS' ? -1 : 1) || 0; };
+  const isBE = () => segVal('tPL') === 'BE', side = () => segVal(isBE() ? 'tBS' : 'tPL');
+  const plVal = () => { const s = $('#tX').value.trim(); if(!s) return isBE() ? 0 : ''; const v = num(s), d = side(); return v == null || v < 0 || (v > 0 && !d) ? NaN : v * (d === 'LOSS' ? -1 : 1) || 0; };
   const read = () => ({...tr, id: tr.id || uid(), acc: $('#tA').value, date: $('#tD').value, session: $('#tSe').value, setup: setupVal(), dir: segVal('tDir') || 'BUY',
     lots: $('#tL').value.trim(), entryTime: $('#tEt').value, exitTime: $('#tXt').value,
-    pl: plVal(), comm: $('#tC').value.trim(), rules: segVal('tRu'), emotion: $('#tEm').value, mistake: $('#tMi').value, notes: $('#tN').value});
-  const prev = () => { const n = read(), c = calc(n), s = $('#tX').value.trim(), badAmt = s && (num(s) == null || num(s) < 0), badFee = n.comm && num(n.comm) == null;
+    pl: plVal(), be: isBE() || undefined, comm: $('#tC').value.trim(), rules: segVal('tRu'), emotion: $('#tEm').value, mistake: $('#tMi').value, notes: $('#tN').value});
+  const prev = () => { const n = read(), c = calc(n), s = $('#tX').value.trim(), badAmt = s && (num(s) == null || num(s) < 0), badFee = n.comm && num(n.comm) == null, beBig = isBE() && num(s) >= BEU() && num(s) > 0;
+    $('#tBEw').hidden = !isBE();
     $('#tPrev').innerHTML = stat(t('pl_result'), c.gross == null ? '–' : usd(c.gross, true), cls(c.gross)) + stat(t('brokerage'), c.fee ? '-' + usd(c.fee) : usd(0), c.fee ? 'neg' : '') +
       stat(t('final_pnl'), c.net == null ? '–' : usd(c.net, true), cls(c.net)) +
-      (badAmt || badFee ? `<div class="small neg" style="grid-column:1/-1">${t('t_bad_num')}</div>` : num(s) > 0 && !segVal('tPL') ? `<div class="small neg" style="grid-column:1/-1">${t('t_need_pl')}</div>` : ''); };
-  bindSeg('tPL', prev); bindSeg('tDir'); bindSeg('tRu');
+      (badAmt || badFee ? `<div class="small neg" style="grid-column:1/-1">${t('t_bad_num')}</div>` : beBig ? `<div class="small neg" style="grid-column:1/-1">${t('t_be_big', usd(BEU()))}</div>` : num(s) > 0 && !side() ? `<div class="small neg" style="grid-column:1/-1">${t('t_need_pl')}</div>` : c.net != null ? `<div class="small" style="grid-column:1/-1">${t('result_l')}: <b class="${c.result === 'BE' ? 'gold' : cls(c.net)}">${c.result === 'BE' ? t('breakeven') : c.net > 0 ? t('pnl_profit') : t('pnl_loss')}</b></div>` : ''); };
+  bindSeg('tPL', prev); bindSeg('tBS', prev); bindSeg('tDir'); bindSeg('tRu');
   $('#tSt').onchange = () => { const o = $('#tSt').value === 'Other'; $('#tStOw').hidden = !o; if(o) $('#tStO').focus(); };
   $('#tC').oninput = prev;
-  $('#tX').oninput = e => { if(/^\s*[-−]/.test(e.target.value)){ e.target.value = e.target.value.replace(/^\s*[-−]/, ''); document.querySelector('#tPL [data-v=LOSS]').click(); } prev(); }; prev();
+  $('#tX').oninput = e => { if(/^\s*[-−]/.test(e.target.value)){ e.target.value = e.target.value.replace(/^\s*[-−]/, ''); document.querySelector((isBE() ? '#tBS' : '#tPL') + ' [data-v=LOSS]').click(); } prev(); }; prev();
   $('#tSave').onclick = () => {
     const n = read();
     if(!n.date || !(num(n.lots) > 0)) return toast(t('t_need'));
     if(n.comm && num(n.comm) == null) return toast(t('t_bad_num'));
     if(Number.isNaN(n.pl)) return toast(t(num($('#tX').value) > 0 ? 't_need_pl' : 't_bad_num'));
+    if(n.be && n.pl && Math.abs(n.pl) >= BEU()) return toast(t('t_be_big', usd(BEU())));
     n.lots = normNum(n.lots); if(n.comm) n.comm = String(Math.abs(num(n.comm)));
     const i = S.trades.findIndex(x=>x.id===n.id); if(i>=0) S.trades[i] = n; else S.trades.push(n);
     if(isNew){ const k = groupState(1); n.chk = k.n + '/' + k.total; }
