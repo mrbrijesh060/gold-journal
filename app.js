@@ -105,7 +105,16 @@ function calc(tr){
 }
 const closed = () => VT().filter(x => calc(x).net != null);
 function dayStats(d, list){ const ts = (list || VT()).filter(x => x.date === d); const net = ts.reduce((a,x)=>a+(calc(x).net||0),0); return {n: ts.length, net}; }
-function limits(id){ const s = acc(id || defAcc()); return {risk: s.balance*s.riskPct/100, daily: s.balance*s.dailyLossPct/100, max: s.maxTrades}; }
+/* Account P&L: Daily review me har account ka din ka profit/loss (days[].pnl = {accId: number}).
+   Balance SIRF isi se badalta hai: naya balance = balance - purani entry + nayi entry. Trades balance ko nahi chhoote. */
+const pnlOf = (d, id) => { const r = S.days.find(x => x.date === d), v = r && r.pnl ? r.pnl[id] : null; return v == null ? null : v; };
+const selAccs = () => S.sel === 'all' ? S.accounts : [acc(S.sel)];
+// Din ka asli P&L: review me likha ho to wahi, warna us account ki trades ka jod
+const dayNet = (d, list) => (list || selAccs()).reduce((a, A) => { const v = pnlOf(d, A.id); return a + (v != null ? v : dayStats(d, S.trades.filter(x => x.acc === A.id)).net); }, 0);
+const money = v => Math.round(v * 100) / 100;
+function applyPnl(oldP, newP){ S.accounts.forEach(a => { const diff = ((newP || {})[a.id] || 0) - ((oldP || {})[a.id] || 0); if(diff) a.balance = money(+a.balance + diff); }); }
+// Daily limit din ke shuru ke balance par
+function limits(id){ const s = acc(id || defAcc()), start = s.balance - (pnlOf(today(), s.id) || 0); return {risk: s.balance*s.riskPct/100, daily: start*s.dailyLossPct/100, max: s.maxTrades}; }
 
 /* ---------- views ---------- */
 let cur = 'home';
@@ -227,13 +236,13 @@ home(){
   // Aaj ka status — har account ki apni limit
   let alert = '', todayCards = '';
   showAcc.forEach(A => {
-    const L = limits(A.id), td = dayStats(today(), S.trades.filter(x=>x.acc===A.id));
+    const L = limits(A.id), td = dayStats(today(), S.trades.filter(x=>x.acc===A.id)); td.net = dayNet(today(), [A]); const act = td.n || pnlOf(today(), A.id) != null;
     const usedLoss = td.net < 0 ? Math.min(1, -td.net / L.daily) : 0, left = usd(Math.max(0, L.daily + Math.min(0, td.net)));
     const bar = `<i style="width:${usedLoss*100}%;background:${usedLoss>=1?'var(--red)':'var(--gold)'}"></i>`;
-    if(td.n && td.net <= -L.daily) alert += `<div class="alert bad">${t('alert_loss', esc(A.name), usd(L.daily))}</div>`;
+    if(act && td.net <= -L.daily) alert += `<div class="alert bad">${t('alert_loss', esc(A.name), usd(L.daily))}</div>`;
     else if(td.n >= L.max) alert += `<div class="alert bad">${t('alert_max', esc(A.name), L.max)}</div>`;
     todayCards += S.sel === 'all'
-      ? `<div class="row"><div><b>${esc(A.name)}</b><div class="small">${t('acc_row', td.n, L.max, left)}</div><div class="bar" style="width:140px">${bar}</div></div><b class="${cls(td.net)}">${usd(td.net,true)}</b></div>`
+      ? `<div class="row"><div><b>${esc(A.name)}</b> <b class="gold" style="font-size:13px">${usd(A.balance)}</b><div class="small">${t('acc_row', td.n, L.max, left)}</div><div class="bar" style="width:140px">${bar}</div></div><b class="${cls(td.net)}">${usd(td.net,true)}</b></div>`
       : `<div class="big ${cls(td.net)}">${usd(td.net,true)}</div>
     <div class="grid" style="margin-top:10px">
       ${stat(t('trades_today'), `${td.n} / ${L.max}`)}
@@ -241,7 +250,8 @@ home(){
     </div>
     <div class="small" style="margin-top:8px">${t('balance')}: <b class="gold">${usd(A.balance)}</b> · ${t('risk_trade')}: <b class="gold">${usd(L.risk)}</b> · ${t('daily_limit')}: <b class="gold">${usd(L.daily)}</b></div>`;
   });
-  const tdAll = dayStats(today());
+  const tdAll = {net: dayNet(today())};
+  if(S.sel === 'all') todayCards += `<div class="row"><b>${t('total_bal')}</b><b class="gold" id="totBal">${usd(money(S.accounts.reduce((a, x) => a + +x.balance, 0)))}</b></div>`;
   const months = {}; c.forEach(x => { const k = x.date.slice(0,7); months[k] = (months[k]||0) + calc(x).net; });
   const mrows = Object.entries(months).sort((a,b)=>b[0].localeCompare(a[0])).slice(0,12);
   $('#view').innerHTML = `
@@ -407,7 +417,7 @@ calc(){
 review(){
   const days = [...S.days].sort((a,b)=>b.date.localeCompare(a.date));
   $('#view').innerHTML = `<button class="btn" id="newDay">${t('review_new')}</button><div style="height:12px"></div>` +
-    (days.length ? days.map(d => { const st = dayStats(d.date); return `<div class="trade" data-d="${d.date}"><div style="flex:1;min-width:0"><b>${fmtDate(d.date)}</b>${d.mood ? ` <span class="mood-e">${moodEmoji(d.mood)}</span>` : ''}<div class="small" style="margin-top:3px">${esc(d.bias||'')} ${d.lesson?'· '+esc(d.lesson):''}</div></div><div style="text-align:right"><b class="${cls(st.net)}">${usd(st.net,true)}</b><div class="small">${st.n} ${t('th_trades')}</div></div></div>`; }).join('')
+    (days.length ? days.map(d => { const st = dayStats(d.date); st.net = dayNet(d.date); return `<div class="trade" data-d="${d.date}"><div style="flex:1;min-width:0"><b>${fmtDate(d.date)}</b>${d.mood ? ` <span class="mood-e">${moodEmoji(d.mood)}</span>` : ''}<div class="small" style="margin-top:3px">${esc(d.bias||'')} ${d.lesson?'· '+esc(d.lesson):''}</div></div><div style="text-align:right"><b class="${cls(st.net)}">${usd(st.net,true)}</b><div class="small">${st.n} ${t('th_trades')}</div></div></div>`; }).join('')
       : `<div class="empty">${t('review_empty')}</div>`);
   $('#newDay').onclick = () => dayForm(S.days.find(d=>d.date===today()) || {date: today()});
   document.querySelectorAll('[data-d]').forEach(e => e.onclick = () => dayForm(S.days.find(d=>d.date===e.dataset.d)));
@@ -416,19 +426,20 @@ history(){
   const H = S.hist || {}, ts = VT(), dates = [...new Set([...Object.keys(H), ...ts.map(x => x.date), ...S.days.map(d => d.date)])].filter(Boolean).sort().reverse();
   const months = [...new Set(dates.map(d => d.slice(0, 7)))]; if(HM && !months.includes(HM)) HM = '';
   const list = dates.filter(d => !HM || d.startsWith(HM)), mName = m => new Date(+m.slice(0, 4), +m.slice(5) - 1, 1).toLocaleDateString(t('locale'), {month: 'long', year: 'numeric'});
-  const inList = ts.filter(x => !HM || (x.date || '').startsWith(HM)), net = inList.reduce((a, x) => a + (calc(x).net || 0), 0);
+  const inList = ts.filter(x => !HM || (x.date || '').startsWith(HM)), net = list.reduce((a, d) => a + dayNet(d), 0);
   const line = (k, v) => v ? `<div class="hline"><span>${k}</span>${esc(v)}</div>` : '';
   const dayCard = d => {
-    const h = H[d] || {}, tr = ts.filter(x => x.date === d).sort((a, b) => (a.entryTime || '').localeCompare(b.entryTime || '')), r = S.days.find(x => x.date === d), st = dayStats(d, tr), open = HO.has(d);
+    const h = H[d] || {}, tr = ts.filter(x => x.date === d).sort((a, b) => (a.entryTime || '').localeCompare(b.entryTime || '')), r = S.days.find(x => x.date === d), st = {net: dayNet(d)}, ap = selAccs().filter(a => pnlOf(d, a.id) != null), open = HO.has(d);
     const T = h.tf ? trendCalc(h.tf) : null, pn = h.pre ? h.pre.filter(x => x[1]).length : 0, icon = {bull: '📈', bear: '📉', mixed: '⚖️'};
     const chips = [h.pre ? `☑ ${pn}/${h.pre.length}` : '', T && T.dir ? `${icon[T.dir]} ${t('tf_res_' + T.dir)}` : '', tr.length ? `${tr.length} ${t('th_trades')}` : '', r ? `📝${moodEmoji(r.mood)}` : ''].filter(Boolean);
     const body = !open ? '' : `<div class="hbody">
       <h4>${t('check_pre')}</h4>${h.pre ? h.pre.map(x => `<div class="hck ${x[1] ? '' : 'mut'}">${x[1] ? '✅' : '⬜'} ${esc(x[0])}</div>`).join('') : `<div class="small">${t('h_none')}</div>`}
       <h4>${t('h_trend')}</h4>${T && T.dir ? `<div class="hchips">${TFS.map(([k]) => h.tf[k] ? `<span class="${h.tf[k] === 'bull' ? 'pos' : 'neg'}">${TF_SHORT[k]} ${h.tf[k] === 'bull' ? '▲' : '▼'}</span>` : `<span>${TF_SHORT[k]} –</span>`).join('')}</div><div class="small" style="margin-top:6px"><b>${t('tf_res_' + T.dir)}</b> · ${t('tf_strength', Math.round(T.bull / (T.bull + T.bear) * 100), 100 - Math.round(T.bull / (T.bull + T.bear) * 100))}</div>` : `<div class="small">${t('h_none')}</div>`}
       <h4>${t('nav_trades')}</h4>${tr.length ? tr.map(x => { const c = calc(x); return `<div class="htr" data-ht="${esc(x.id)}"><div style="flex:1;min-width:0"><span class="tag ${x.dir}">${x.dir}</span> <b>${esc(x.setup || '—')}</b><div class="small">${esc(acc(x.acc).name)} · ${esc(x.lots)} lot · ${esc(x.entry)}${c.open ? '' : ' → ' + esc(x.exit)}${x.chk ? ' · ☑ ' + esc(x.chk) : ''}</div>${x.notes ? `<div class="small">${esc(x.notes)}</div>` : ''}</div><b class="${cls(c.net)}">${c.open ? t('open') : usd(c.net, true)}</b></div>`; }).join('') : `<div class="small">${t('h_none')}</div>`}
+      ${ap.length ? `<h4>${t('pnl_title')}</h4>${ap.map(a => `<div class="row"><span>${esc(a.name)}</span><b class="${cls(pnlOf(d, a.id))}">${usd(pnlOf(d, a.id), true)}</b></div>`).join('')}` : ''}
       <h4>${t('review_title')}</h4>${r ? line(t('mood_l'), r.mood ? moodEmoji(r.mood) + ' ' + t('mood_' + moodKey(r.mood)) : '') + line(t('bias'), r.bias) + line(t('key_levels'), r.levels) + line(t('plan'), r.plan) + line(t('good'), r.good) + line(t('bad'), r.bad) + line(t('lesson'), r.lesson) + line(t('focus'), r.focus) : `<div class="small">${t('h_none')}</div>`}
       <button type="button" class="tfclear" style="margin-top:10px" data-hr="${d}">✏️ ${r ? t('h_edit') : t('h_write')}</button></div>`;
-    return `<div class="card hday"><button type="button" class="ckhead" style="padding:0" data-hd="${d}"><span><b>${fmtDate(d)}</b><span class="hsum">${chips.join(' · ')}</span></span><span><b class="${cls(st.net)}">${tr.length ? usd(st.net, true) : ''}</b> ${open ? '▴' : '▾'}</span></button>${body}</div>`;
+    return `<div class="card hday"><button type="button" class="ckhead" style="padding:0" data-hd="${d}"><span><b>${fmtDate(d)}</b><span class="hsum">${chips.join(' · ')}</span></span><span><b class="${cls(st.net)}">${tr.length || ap.length ? usd(st.net, true) : ''}</b> ${open ? '▴' : '▾'}</span></button>${body}</div>`;
   };
   $('#view').innerHTML = `<div class="card"><h3>📚 ${t('h_title')}</h3><div class="small" style="margin:-4px 0 10px">${t('h_note')}</div>
     <select id="hM"><option value="">${t('h_all')}</option>${months.map(m => `<option value="${m}" ${m === HM ? 'selected' : ''}>${mName(m)}</option>`).join('')}</select>
@@ -470,7 +481,7 @@ more(){
   bindLang();
   $('#saveSet').onclick = () => {
     const out = []; let bad = false;
-    document.querySelectorAll('[data-acc]').forEach(box => { const o = {id: box.dataset.acc}; box.querySelectorAll('[data-k]').forEach(inp => { const k = inp.dataset.k; if(k==='name') o.name = inp.value.trim() || 'Account'; else { const v = num(inp.value); if(v==null || v<=0) bad = true; o[k] = v; } }); out.push(o); });
+    document.querySelectorAll('[data-acc]').forEach(box => { const o = {id: box.dataset.acc}; box.querySelectorAll('[data-k]').forEach(inp => { const k = inp.dataset.k; if(k==='name') o.name = inp.value.trim() || 'Account'; else { const v = num(inp.value); if(v==null || v<0 || (v===0 && k!=='balance')) bad = true; o[k] = v; } }); out.push(o); });
     const rr = num($('#sQ').value), pp = num($('#sPP').value); if(bad || !rr || rr<=0 || !(pp > 0)) return toast(t('t_bad_num'));
     S.accounts = out; S.settings.minRR = rr; S.settings.pipsPerUsd = pp; save(); renderSwitch(); $('#sPPn').textContent = t('pips_usd_note', PPD(), pipUsd()); toast(t('t_acc_saved'));
   };
@@ -551,10 +562,13 @@ function tradeForm(tr){
 }
 
 function dayForm(d){
-  const st = dayStats(d.date);
+  const st = dayStats(d.date, S.trades), saved = S.days.find(x => x.date === d.date), oldP = (saved && saved.pnl) || {};
   openSheet(`<div class="top"><h2>${t('review_title')}</h2><button class="x" onclick="closeSheet()">✕</button></div>
     <div class="f2"><div><label>${t('date')}</label><input type="date" id="dD" value="${d.date}"></div><div><label>${t('bias')}</label><select id="dB">${opts(S.lists.bias, d.bias)}</select></div></div>
     <div class="small" style="margin-top:8px">${t('this_day')}: <b>${st.n}</b> ${t('th_trades')} · <b class="${cls(st.net)}">${usd(st.net,true)}</b></div>
+    <div class="pnlbox"><h4>💰 ${t('pnl_title')}</h4><div class="small">${t('pnl_note')}</div>
+    ${S.accounts.map(a => { const v = oldP[a.id]; return `<div class="pnlrow" data-pa="${esc(a.id)}"><div class="pnlh"><b>${esc(a.name)}</b><span class="small pnlb"></span></div>
+      <div class="pnli"><button type="button" class="sg ${v < 0 ? 'neg' : 'pos'}" data-sg="${v < 0 ? -1 : 1}"></button><input inputmode="decimal" placeholder="0.00" aria-label="${esc(a.name)} P&amp;L $" value="${v == null ? '' : Math.abs(v)}"></div><button type="button" class="pnluse" hidden></button></div>`; }).join('')}</div>
     <label>${t('key_levels')}</label><input id="dK" value="${esc(d.levels||'')}" placeholder="PDH / PDL / Asian H-L">
     <label>${t('plan')}</label><textarea id="dP">${esc(d.plan||'')}</textarea>
     <label>${t('mood_l')}</label><div class="moods" id="dM">${MOODS.map(([k, e]) => `<button type="button" data-m="${k}" class="${moodKey(d.mood) === k ? 'on' : ''}" aria-label="${t('mood_' + k)}"><span class="me">${e}</span><span class="ml">${t('mood_' + k)}</span></button>`).join('')}</div>
@@ -565,12 +579,32 @@ function dayForm(d){
     <button class="btn" id="dSave">${t('save')}</button>
     ${S.days.some(x=>x.date===d.date)?`<button class="btn danger" id="dDel">${t('del_review')}</button>`:''}`);
   document.querySelectorAll('#dM button').forEach(b => b.onclick = () => { const on = b.classList.contains('on'); document.querySelectorAll('#dM button').forEach(x => x.classList.remove('on')); if(!on) b.classList.add('on'); });
+  // Har account: Profit/Loss button, rakam, naya balance
+  const rows = [...document.querySelectorAll('.pnlrow')], raw = r => r.querySelector('input').value.replace(/[$,\s]/g, '');
+  const val = r => { const x = raw(r); if(x === '') return null; const v = num(x); return v == null || !isFinite(v) ? NaN : money(v < 0 ? v : v * +r.querySelector('.sg').dataset.sg) || 0; };
+  const sign = (r, g) => { const b = r.querySelector('.sg'); b.dataset.sg = g; b.className = 'sg ' + (g < 0 ? 'neg' : 'pos'); };
+  const paint = r => {
+    const a = acc(r.dataset.pa), b = r.querySelector('.sg'), v = val(r), use = r.querySelector('.pnluse'), base = money(+a.balance - (oldP[a.id] || 0));
+    b.textContent = +b.dataset.sg < 0 ? '− ' + t('pnl_loss') : '+ ' + t('pnl_profit');
+    r.querySelector('.pnlb').innerHTML = v == null || isNaN(v) ? usd(base) : `${usd(base)} → <b class="gold">${usd(money(base + v))}</b>`;
+    const ts = dayStats($('#dD').value, S.trades.filter(x => x.acc === a.id && !calc(x).open)), m = money(ts.net);
+    use.hidden = !ts.n || v === m; use.textContent = t('pnl_use', usd(m, true));
+    use.onclick = () => { sign(r, m < 0 ? -1 : 1); r.querySelector('input').value = Math.abs(m); paint(r); };
+  };
+  rows.forEach(r => { paint(r); r.querySelector('input').oninput = e => { if(/^\s*-/.test(e.target.value)){ sign(r, -1); e.target.value = e.target.value.replace(/^\s*-/, ''); } paint(r); };
+    r.querySelector('.sg').onclick = e => { sign(r, -e.currentTarget.dataset.sg); paint(r); }; });
+  // Jis tareekh ka review pehle se hai, use kholo (upar se likh kar mitao mat)
+  $('#dD').onchange = e => { const v = e.target.value, ex = v !== d.date && S.days.find(x => x.date === v); if(ex){ toast(t('t_day_open')); dayForm(ex); } else rows.forEach(paint); };
   $('#dSave').onclick = () => {
-    const n = {date: $('#dD').value, bias: $('#dB').value, levels: $('#dK').value, plan: $('#dP').value, mood: $('#dM button.on') ? $('#dM button.on').dataset.m : '', good: $('#dG').value, bad: $('#dW').value, lesson: $('#dL').value, focus: $('#dF').value};
+    const pnl = {}; let bad = false; rows.forEach(r => { const v = val(r); if(v == null) return; if(isNaN(v)) bad = true; else pnl[r.dataset.pa] = v; });
+    if(bad) return toast(t('t_bad_num'));
+    const n = {pnl, date: $('#dD').value, bias: $('#dB').value, levels: $('#dK').value, plan: $('#dP').value, mood: $('#dM button.on') ? $('#dM button.on').dataset.m : '', good: $('#dG').value, bad: $('#dW').value, lesson: $('#dL').value, focus: $('#dF').value};
     if(!n.date) return toast(t('t_date_req'));
+    Object.keys(oldP).forEach(id => { if(!S.accounts.some(a => a.id === id)) pnl[id] = oldP[id]; });
+    applyPnl(oldP, pnl);
     S.days = S.days.filter(x => x.date !== d.date && x.date !== n.date); S.days.push(n); save(); closeSheet(); toast(t('t_review_saved')); VIEWS[cur]();
   };
-  const del = $('#dDel'); if(del) del.onclick = () => { if(confirm(t('c_del_review'))){ S.days = S.days.filter(x=>x.date!==d.date); save(); closeSheet(); VIEWS[cur](); } };
+  const del = $('#dDel'); if(del) del.onclick = () => { if(confirm(t('c_del_review') + (Object.values(oldP).some(Boolean) ? ' ' + t('c_del_pnl') : ''))){ applyPnl(oldP, {}); S.days = S.days.filter(x=>x.date!==d.date); save(); closeSheet(); VIEWS[cur](); } };
 }
 
 /* ---------- utils ---------- */

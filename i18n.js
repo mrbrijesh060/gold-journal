@@ -70,6 +70,8 @@ en: {
   nav_history: 'History', h_title: 'All my data', h_note: 'Every day is saved here automatically: preparation, trend, trades and review. Tap a day to open it.', h_all: 'All months', h_days: 'Days',
   h_trend: 'Trend', h_none: 'Nothing saved.', h_edit: 'Edit review', h_write: 'Write review', h_empty: 'Nothing here yet. Tick your checklist, mark the trend or add a trade and it will show here.',
   h_backup: 'All data is stored only on this phone. If the app or browser data is deleted, it is lost, so download a backup regularly.',
+  total_bal: 'Total balance', pnl_title: 'Account profit / loss', pnl_note: 'Enter the day\'s result for each account. The account balance updates when you save. Leave it empty if you did not trade.',
+  pnl_profit: 'Profit', pnl_loss: 'Loss', pnl_use: 'Use trades total: {0}', t_day_open: 'Opened the saved review for this date', c_del_pnl: 'Its profit / loss will also be taken out of the account balances.',
   locale: 'en-IN'
 },
 hi: {
@@ -141,6 +143,8 @@ hi: {
   nav_history: 'इतिहास', h_title: 'मेरा पूरा डेटा', h_note: 'हर दिन का डेटा यहाँ अपने-आप सेव होता है: तैयारी, ट्रेंड, ट्रेड्स और रिव्यू। खोलने के लिए दिन पर टैप करें।', h_all: 'सभी महीने', h_days: 'दिन',
   h_trend: 'ट्रेंड', h_none: 'कुछ सेव नहीं है।', h_edit: 'रिव्यू बदलें', h_write: 'रिव्यू लिखें', h_empty: 'अभी यहाँ कुछ नहीं है। चेकलिस्ट टिक करें, ट्रेंड चुनें या ट्रेड जोड़ें, वह यहाँ दिखेगा।',
   h_backup: 'सारा डेटा सिर्फ़ इसी फ़ोन में सेव है। ऐप या ब्राउज़र का डेटा हटाने पर यह चला जाएगा, इसलिए समय-समय पर बैकअप डाउनलोड करें।',
+  total_bal: 'कुल बैलेंस', pnl_title: 'अकाउंट का प्रॉफ़िट / लॉस', pnl_note: 'हर अकाउंट का दिन का नतीजा भरें। सेव करते ही बैलेंस अपडेट हो जाएगा। ट्रेड नहीं किया तो खाली छोड़ें।',
+  pnl_profit: 'प्रॉफ़िट', pnl_loss: 'लॉस', pnl_use: 'ट्रेड्स का जोड़ भरें: {0}', t_day_open: 'इस तारीख का सेव रिव्यू खोला गया', c_del_pnl: 'इसका प्रॉफ़िट / लॉस अकाउंट बैलेंस से भी हट जाएगा।',
   locale: 'hi-IN'
 }
 };
