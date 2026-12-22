@@ -67,6 +67,9 @@ en: {
   tf_mixed_note: 'Bullish and bearish are equal — no clear trend.', tf_missing: 'Not marked yet: {0}',
   tf_weights: 'Bigger timeframes count more: 1W ×5, 1D ×4, 4H ×3, 1H ×2, 15m ×1.', tf_updated: 'Updated {0}', tf_reset: 'Clear all',
   tf_old: 'These marks are from an earlier day. Check them again for today.',
+  nav_history: 'History', h_title: 'All my data', h_note: 'Every day is saved here automatically: preparation, trend, trades and review. Tap a day to open it.', h_all: 'All months', h_days: 'Days',
+  h_trend: 'Trend', h_none: 'Nothing saved.', h_edit: 'Edit review', h_write: 'Write review', h_empty: 'Nothing here yet. Tick your checklist, mark the trend or add a trade and it will show here.',
+  h_backup: 'All data is stored only on this phone. If the app or browser data is deleted, it is lost, so download a backup regularly.',
   locale: 'en-IN'
 },
 hi: {
@@ -135,6 +138,9 @@ hi: {
   tf_mixed_note: 'बुलिश और बेयरिश बराबर हैं — कोई साफ़ ट्रेंड नहीं।', tf_missing: 'अभी नहीं चुने: {0}',
   tf_weights: 'बड़े टाइमफ्रेम का वज़न ज़्यादा: 1W ×5, 1D ×4, 4H ×3, 1H ×2, 15m ×1।', tf_updated: 'अपडेट: {0}', tf_reset: 'सब हटाएँ',
   tf_old: 'ये निशान पुराने दिन के हैं। आज के लिए दोबारा जाँचें।',
+  nav_history: 'इतिहास', h_title: 'मेरा पूरा डेटा', h_note: 'हर दिन का डेटा यहाँ अपने-आप सेव होता है: तैयारी, ट्रेंड, ट्रेड्स और रिव्यू। खोलने के लिए दिन पर टैप करें।', h_all: 'सभी महीने', h_days: 'दिन',
+  h_trend: 'ट्रेंड', h_none: 'कुछ सेव नहीं है।', h_edit: 'रिव्यू बदलें', h_write: 'रिव्यू लिखें', h_empty: 'अभी यहाँ कुछ नहीं है। चेकलिस्ट टिक करें, ट्रेंड चुनें या ट्रेड जोड़ें, वह यहाँ दिखेगा।',
+  h_backup: 'सारा डेटा सिर्फ़ इसी फ़ोन में सेव है। ऐप या ब्राउज़र का डेटा हटाने पर यह चला जाएगा, इसलिए समय-समय पर बैकअप डाउनलोड करें।',
   locale: 'hi-IN'
 }
 };

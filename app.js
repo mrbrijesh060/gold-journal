@@ -12,7 +12,7 @@ const DEF = {
     ...DEF_TEXT_LISTS.en
   },
   lang: '', accounts: [], sel: 'all', calcPref: {tab: 'size', sl: 'pips', risk: 'amt', pm: 'pips', dir: 'BUY', more: false},
-  trades: [], days: [], checks: {date: '', done: []}, tf: {v: {}, at: 0}
+  trades: [], days: [], checks: {date: '', done: []}, tf: {v: {}, at: 0}, hist: {}
 };
 const ACC_DEF = {balance: 1000, riskPct: 1, dailyLossPct: 3, maxTrades: 3, contract: 100};
 const TEXT_LISTS = ['checkPre', 'checkEntry', 'rules'];
@@ -42,7 +42,18 @@ function load(){
   }
   return st;
 }
-function save(){ localStorage.setItem(KEY, JSON.stringify(S)); }
+// History: har tareekh ki Daily preparation aur Trend yahan judti rehti hai (trades aur reviews pehle se tareekh ke saath save hain)
+const dayOf = ms => { const d = new Date(ms), p = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); };
+function snapshot(){
+  if(!S.hist) S.hist = {};
+  const now = dayOf(Date.now()), H = S.hist, put = (d, k, v) => { if(v) (H[d] = H[d] || {})[k] = v; else if(H[d]){ delete H[d][k]; if(!Object.keys(H[d]).length) delete H[d]; } };
+  // Aaj ka record badalta rahta hai; purane din ka record ek baar ban gaya to nahi badalta
+  const c = S.checks, cd = c && c.date;
+  if(cd && (cd === now || !(H[cd] && H[cd].pre))) put(cd, 'pre', c.done.some(x => x.startsWith('0-')) ? S.lists.checkPre.map((x, i) => [x, c.done.includes('0-' + i) ? 1 : 0]) : null);
+  const T = S.tf, td = T && T.at ? dayOf(T.at) : '';
+  if(td && (td === now || !(H[td] && H[td].tf))) put(td, 'tf', Object.values(T.v || {}).some(Boolean) ? {...T.v} : null);
+}
+function save(){ snapshot(); localStorage.setItem(KEY, JSON.stringify(S)); }
 /* Pips: user ki ginti — $1 ka price move = 100 pips (1 pip = $0.01). More → Accounts me badal sakte hain. */
 const PPD = () => +S.settings.pipsPerUsd > 0 ? +S.settings.pipsPerUsd : 100;
 const pipUsd = () => { const v = 1 / PPD(); return v >= 0.01 ? v.toFixed(2) : String(+v.toPrecision(3)); };
@@ -131,8 +142,8 @@ $('#view').addEventListener('click', e => { const h = e.target.closest('.ckhead'
 /* ---------- Trend: multi-timeframe bias. User apna analysis tick karta hai, app weighted trend batata hai ---------- */
 const TFS = [['W1', 5], ['D1', 4], ['H4', 3], ['H1', 2], ['M15', 1]];
 const TF_SHORT = {W1: '1W', D1: '1D', H4: '4H', H1: '1H', M15: '15m'};
-function trendCalc(){
-  const v = (S.tf && S.tf.v) || {}, w = k => TFS.find(x => x[0] === k)[1];
+function trendCalc(vv){
+  const v = vv || (S.tf && S.tf.v) || {}, w = k => TFS.find(x => x[0] === k)[1];
   const score = keys => keys.reduce((a, k) => a + (v[k] === 'bull' ? w(k) : v[k] === 'bear' ? -w(k) : 0), 0);
   let bull = 0, bear = 0; TFS.forEach(([k, x]) => { if(v[k] === 'bull') bull += x; else if(v[k] === 'bear') bear += x; });
   const marked = TFS.filter(([k]) => v[k] === 'bull' || v[k] === 'bear').length;
@@ -198,6 +209,11 @@ function bindTog(id, cb){ document.querySelectorAll(`#${id} button`).forEach(b =
 const MOODS = [['angry','😡'],['stress','😟'],['ok','😐'],['good','🙂'],['great','😄']];
 const moodKey = m => { if(!m) return ''; if(MOODS.some(([k]) => k === m)) return m; const n = num(m); return n == null ? '' : MOODS[Math.min(4, Math.max(0, Math.ceil(n / 2) - 1))][0]; };
 const moodEmoji = m => (MOODS.find(([k]) => k === moodKey(m)) || ['', ''])[1];
+
+/* History page: chuna hua mahina aur khule hue din */
+let HM = '';
+const HO = new Set();
+const backupJson = () => download(`intraday-intelligence-backup-${today()}.json`, JSON.stringify(S, null, 1), 'application/json');
 
 const VIEWS = {
 home(){
@@ -396,6 +412,35 @@ review(){
   $('#newDay').onclick = () => dayForm(S.days.find(d=>d.date===today()) || {date: today()});
   document.querySelectorAll('[data-d]').forEach(e => e.onclick = () => dayForm(S.days.find(d=>d.date===e.dataset.d)));
 },
+history(){
+  const H = S.hist || {}, ts = VT(), dates = [...new Set([...Object.keys(H), ...ts.map(x => x.date), ...S.days.map(d => d.date)])].filter(Boolean).sort().reverse();
+  const months = [...new Set(dates.map(d => d.slice(0, 7)))]; if(HM && !months.includes(HM)) HM = '';
+  const list = dates.filter(d => !HM || d.startsWith(HM)), mName = m => new Date(+m.slice(0, 4), +m.slice(5) - 1, 1).toLocaleDateString(t('locale'), {month: 'long', year: 'numeric'});
+  const inList = ts.filter(x => !HM || (x.date || '').startsWith(HM)), net = inList.reduce((a, x) => a + (calc(x).net || 0), 0);
+  const line = (k, v) => v ? `<div class="hline"><span>${k}</span>${esc(v)}</div>` : '';
+  const dayCard = d => {
+    const h = H[d] || {}, tr = ts.filter(x => x.date === d).sort((a, b) => (a.entryTime || '').localeCompare(b.entryTime || '')), r = S.days.find(x => x.date === d), st = dayStats(d, tr), open = HO.has(d);
+    const T = h.tf ? trendCalc(h.tf) : null, pn = h.pre ? h.pre.filter(x => x[1]).length : 0, icon = {bull: '📈', bear: '📉', mixed: '⚖️'};
+    const chips = [h.pre ? `☑ ${pn}/${h.pre.length}` : '', T && T.dir ? `${icon[T.dir]} ${t('tf_res_' + T.dir)}` : '', tr.length ? `${tr.length} ${t('th_trades')}` : '', r ? `📝${moodEmoji(r.mood)}` : ''].filter(Boolean);
+    const body = !open ? '' : `<div class="hbody">
+      <h4>${t('check_pre')}</h4>${h.pre ? h.pre.map(x => `<div class="hck ${x[1] ? '' : 'mut'}">${x[1] ? '✅' : '⬜'} ${esc(x[0])}</div>`).join('') : `<div class="small">${t('h_none')}</div>`}
+      <h4>${t('h_trend')}</h4>${T && T.dir ? `<div class="hchips">${TFS.map(([k]) => h.tf[k] ? `<span class="${h.tf[k] === 'bull' ? 'pos' : 'neg'}">${TF_SHORT[k]} ${h.tf[k] === 'bull' ? '▲' : '▼'}</span>` : `<span>${TF_SHORT[k]} –</span>`).join('')}</div><div class="small" style="margin-top:6px"><b>${t('tf_res_' + T.dir)}</b> · ${t('tf_strength', Math.round(T.bull / (T.bull + T.bear) * 100), 100 - Math.round(T.bull / (T.bull + T.bear) * 100))}</div>` : `<div class="small">${t('h_none')}</div>`}
+      <h4>${t('nav_trades')}</h4>${tr.length ? tr.map(x => { const c = calc(x); return `<div class="htr" data-ht="${esc(x.id)}"><div style="flex:1;min-width:0"><span class="tag ${x.dir}">${x.dir}</span> <b>${esc(x.setup || '—')}</b><div class="small">${esc(acc(x.acc).name)} · ${esc(x.lots)} lot · ${esc(x.entry)}${c.open ? '' : ' → ' + esc(x.exit)}${x.chk ? ' · ☑ ' + esc(x.chk) : ''}</div>${x.notes ? `<div class="small">${esc(x.notes)}</div>` : ''}</div><b class="${cls(c.net)}">${c.open ? t('open') : usd(c.net, true)}</b></div>`; }).join('') : `<div class="small">${t('h_none')}</div>`}
+      <h4>${t('review_title')}</h4>${r ? line(t('mood_l'), r.mood ? moodEmoji(r.mood) + ' ' + t('mood_' + moodKey(r.mood)) : '') + line(t('bias'), r.bias) + line(t('key_levels'), r.levels) + line(t('plan'), r.plan) + line(t('good'), r.good) + line(t('bad'), r.bad) + line(t('lesson'), r.lesson) + line(t('focus'), r.focus) : `<div class="small">${t('h_none')}</div>`}
+      <button type="button" class="tfclear" style="margin-top:10px" data-hr="${d}">✏️ ${r ? t('h_edit') : t('h_write')}</button></div>`;
+    return `<div class="card hday"><button type="button" class="ckhead" style="padding:0" data-hd="${d}"><span><b>${fmtDate(d)}</b><span class="hsum">${chips.join(' · ')}</span></span><span><b class="${cls(st.net)}">${tr.length ? usd(st.net, true) : ''}</b> ${open ? '▴' : '▾'}</span></button>${body}</div>`;
+  };
+  $('#view').innerHTML = `<div class="card"><h3>📚 ${t('h_title')}</h3><div class="small" style="margin:-4px 0 10px">${t('h_note')}</div>
+    <select id="hM"><option value="">${t('h_all')}</option>${months.map(m => `<option value="${m}" ${m === HM ? 'selected' : ''}>${mName(m)}</option>`).join('')}</select>
+    <div class="preview" style="margin-top:10px">${stat(t('h_days'), list.length)}${stat(t('nav_trades'), inList.length)}${stat(t('net_pnl'), usd(net, true), cls(net))}</div></div>
+    ${list.length ? list.map(dayCard).join('') : `<div class="empty">${t('h_empty')}</div>`}
+    <div class="card"><div class="small">${t('h_backup')}</div><button class="btn" id="hBk">${t('bk_json')}</button></div>`;
+  $('#hM').onchange = e => { HM = e.target.value; VIEWS.history(); };
+  $('#hBk').onclick = backupJson;
+  document.querySelectorAll('[data-hd]').forEach(b => b.onclick = () => { const d = b.dataset.hd; HO.has(d) ? HO.delete(d) : HO.add(d); VIEWS.history(); });
+  document.querySelectorAll('[data-ht]').forEach(b => b.onclick = () => tradeForm(S.trades.find(x => String(x.id) === b.dataset.ht)));
+  document.querySelectorAll('[data-hr]').forEach(b => b.onclick = () => dayForm(S.days.find(x => x.date === b.dataset.hr) || {date: b.dataset.hr}));
+},
 more(){
   $('#view').innerHTML = `<div class="card"><h3>Language / भाषा</h3>${langSeg()}</div>` +
   `<div class="card"><h3>${t('golden')}</h3>${S.lists.rules.map(r=>`<div class="row" style="justify-content:flex-start">⚡ ${esc(r)}</div>`).join('')}</div>
@@ -435,7 +480,7 @@ more(){
     if(confirm(t('c_remove_acc'))){ S.accounts = S.accounts.filter(a=>a.id!==id); if(S.sel===id) S.sel='all'; save(); renderSwitch(); VIEWS.more(); } });
   $('#saveLists').onclick = () => { document.querySelectorAll('[data-l]').forEach(x => { const v = x.value.split('\n').map(y=>y.trim()).filter(Boolean); if(v.length) S.lists[x.dataset.l] = v; }); save(); toast(t('t_cust_saved')); VIEWS.more(); };
   $('#resetLists').onclick = () => { if(confirm(t('c_reset'))){ S.lists = {...structuredClone(DEF.lists), ...structuredClone(DEF_TEXT_LISTS[L_()])}; save(); toast(t('t_reset')); VIEWS.more(); } };
-  $('#bkJson').onclick = () => download(`intraday-intelligence-backup-${today()}.json`, JSON.stringify(S, null, 1), 'application/json');
+  $('#bkJson').onclick = backupJson;
   $('#bkCsv').onclick = exportCsv;
   $('#bkImp').onclick = () => $('#bkFile').click();
   $('#bkFile').onchange = e => { const f = e.target.files[0]; if(!f) return; const r = new FileReader(); r.onload = () => { try{ const d = JSON.parse(r.result); if(!Array.isArray(d.trades)) throw 0; if(!confirm(t('c_restore', d.trades.length))) return; const lang = S.lang; localStorage.setItem(KEY, JSON.stringify(d)); S = load(); if(!S.lang) S.lang = lang; save(); applyStatic(); renderSwitch(); toast(t('t_restored')); go('home'); }catch(x){ toast(t('t_bad_file')); } }; r.readAsText(f); };
@@ -498,6 +543,7 @@ function tradeForm(tr){
     if(!n.date || num(n.entry)==null || num(n.lots)==null) return toast(t('t_need'));
     if(num(n.sl)==null) return toast(t('t_need_sl'));
     const i = S.trades.findIndex(x=>x.id===n.id); if(i>=0) S.trades[i] = n; else S.trades.push(n);
+    if(isNew){ const k = groupState(1); n.chk = k.n + '/' + k.total; }
     if(isNew) S.checks.done = todayChecks().done.filter(id => !id.startsWith('1-'));
     save(); closeSheet(); toast(t('t_trade_saved')); VIEWS[cur](); updateFab();
   };
@@ -553,5 +599,5 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigat
 if(navigator.storage && navigator.storage.persist) navigator.storage.persist();
 applyStatic();
 renderSwitch();
-go('home');
+save(); if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); go('home');
 if(!S.lang) firstRunLang();
