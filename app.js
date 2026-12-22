@@ -79,7 +79,13 @@ const VT = () => S.sel === 'all' ? S.trades : S.trades.filter(t => t.acc === S.s
 const defAcc = () => S.sel === 'all' ? S.accounts[0].id : S.sel;
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const num = v => (v === '' || v == null || isNaN(+v)) ? null : +v;
+// Phone keyboard ka comma (4160,50 / 4,160.50) aur Hindi ank (४१५०) bhi samjho
+const normNum = v => {
+  let s = String(v ?? '').trim().replace(/[०-९]/g, d => d.charCodeAt(0) - 0x966).replace(/[\s$]/g, '').replace(/−/g, '-');
+  if(s.includes(',')) s = s.includes('.') || /^-?[1-9]\d{0,2}(,\d{3})+$/.test(s) ? s.replace(/,/g, '') : s.replace(',', '.');
+  return s;
+};
+const num = v => { const s = normNum(v); return s === '' || !isFinite(+s) ? null : +s; };
 const usd = (v, sign) => v == null ? '–' : (v < 0 ? '-' : (sign && v > 0 ? '+' : '')) + '$' + Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const cls = v => v > 0 ? 'pos' : v < 0 ? 'neg' : '';
 const pct = v => (v*100).toFixed(1) + '%';
@@ -531,7 +537,9 @@ function tradeForm(tr){
     $('#tPrev').innerHTML = stat(t('risk'), usd(c.risk), c.risk>L.risk*1.05?'neg':'') + stat('R:R', c.rr!=null?'1:'+c.rr.toFixed(2):'–') +
       stat(c.open?t('sl_pips'):t('net_pnl'), c.open?(c.slPips!=null?c.slPips.toFixed(0):'–'):usd(c.net,true), c.open?'':cls(c.net)) +
       (c.risk>L.risk*1.05 ? `<div class="small neg" style="grid-column:1/-1">${t('risk_over', acc(n.acc).riskPct, usd(L.risk))}</div>` : '') +
-      (c.rr!=null && c.rr < minRR ? `<div class="small neg" style="grid-column:1/-1">${t('rr_min', minRR)}</div>` : ''); };
+      (c.rr!=null && c.rr < minRR ? `<div class="small neg" style="grid-column:1/-1">${t('rr_min', minRR)}</div>` : '') +
+      (n.exit && c.open ? `<div class="small neg" style="grid-column:1/-1">${t('exit_price')}: ${t('t_bad_num')}</div>` : '') +
+      (c.gross != null ? `<div class="small" style="grid-column:1/-1">${n.dir}: ${num(n.entry)} → ${num(n.exit)} = ${r2(c.pips)} pips × ${num(n.lots)} ${t('lot')} = <b class="${cls(c.gross)}">${usd(c.gross, true)}</b>${num(n.comm) ? ` · ${t('comm_swap')}: ${usd(-num(n.comm), true)}` : ''}</div>` : ''); };
   bindSeg('tDir', prev); bindSeg('tRu'); $('#tA').onchange = prev;
   $('#tSt').onchange = () => { const o = $('#tSt').value === 'Other'; $('#tStOw').hidden = !o; if(o) $('#tStO').focus(); };
   ['tE','tS','tT','tL','tX','tC'].forEach(i => $('#'+i).oninput = prev); prev();
@@ -539,6 +547,8 @@ function tradeForm(tr){
     const n = read();
     if(!n.date || num(n.entry)==null || num(n.lots)==null) return toast(t('t_need'));
     if(num(n.sl)==null) return toast(t('t_need_sl'));
+    if(['tp','exit','comm'].some(k => n[k] && num(n[k]) == null)) return toast(t('t_bad_num'));
+    ['entry','sl','tp','lots','exit','comm'].forEach(k => { if(n[k]) n[k] = normNum(n[k]); });
     const i = S.trades.findIndex(x=>x.id===n.id); if(i>=0) S.trades[i] = n; else S.trades.push(n);
     if(isNew){ const k = groupState(1); n.chk = k.n + '/' + k.total; }
     if(isNew) S.checks.done = todayChecks().done.filter(id => !id.startsWith('1-'));
