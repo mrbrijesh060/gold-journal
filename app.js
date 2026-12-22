@@ -2,7 +2,7 @@
    Saara dikhne wala text i18n.js me hai (English + Hindi). */
 const KEY = 'goldJournal_v1';
 const DEF = {
-  settings: {balance: 1000, riskPct: 1, dailyLossPct: 3, maxTrades: 3, contract: 100, minRR: 2, pipsPerUsd: 100, beUsd: 5},
+  settings: {balance: 1000, riskPct: 1, dailyLossPct: 3, maxTrades: 3, contract: 100, minRR: 2, pipsPerUsd: 100, beUsd: 6},
   lists: {
     setups: ['Breakout','Pullback / Retest','Order Block','FVG','Liquidity Sweep','PDH','PDL','PWH','PWL','Reversal','Other'],
     sessions: ['Asian','London','New York','London-NY Overlap'],
@@ -40,6 +40,8 @@ function load(){
     L.splice(at, 0, ...add); if(!L.includes('Other')) L.push('Other');
     st.lists.setups = L; st.mig = {...(st.mig || {}), setups2: true};
   }
+  // Breakeven limit $5 se $6 (Dec 2026, sirf ek baar; khud badli hui limit nahi chhedte)
+  if(!(st.mig && st.mig.be6)){ if(+st.settings.beUsd === 5) st.settings.beUsd = 6; st.mig = {...(st.mig || {}), be6: true}; }
   return st;
 }
 // History: har tareekh ki Daily preparation aur Trend yahan judti rehti hai (trades aur reviews pehle se tareekh ke saath save hain)
@@ -97,8 +99,8 @@ function toast(x){ const e = $('#toast'); e.textContent = x; e.classList.add('sh
 // Commission: 'in' = broker ke profit/loss me pehle se shamil (dobara mat kaato, default), 'add' = alag se katta hai
 // (Sirf purani, price wali trades ke liye. Nayi trade: PnL = profit/loss rakam (pl) - brokerage)
 const commIn = id => acc(id).commMode !== 'add';
-// Breakeven: khud chuna ho, ya Final PnL $5 (settings.beUsd) se kam ho. Rakam phir bhi poori ginti hai
-const BEU = () => { const v = num(S.settings.beUsd); return v == null || v < 0 ? 5 : v; };
+// Breakeven: khud chuna ho, ya Final PnL $6 (settings.beUsd) se kam ho. Rakam phir bhi poori ginti hai
+const BEU = () => { const v = num(S.settings.beUsd); return v == null || v < 0 ? 6 : v; };
 const resultOf = (net, be) => net == null ? 'OPEN' : be || Math.round(net * 100) === 0 || Math.round(Math.abs(net) * 100) < Math.round(BEU() * 100) ? 'BE' : net > 0 ? 'WIN' : 'LOSS';
 const beTag = c => c.result === 'BE' ? `<span class="tag BE">${t('breakeven')}</span>` : '';
 function calc(tr){
@@ -219,7 +221,7 @@ $('#fab').onclick = () => {
   const c = $('#ckCard' + k.first); if(c){ $('#ckBody' + k.first).hidden = false; c.scrollIntoView({behavior: 'smooth', block: 'start'}); c.classList.add('flash'); setTimeout(() => c.classList.remove('flash'), 1400); }
 };
 
-// Home par $5 (BEU) se chhota profit/loss rakam me nahi, "Breakeven" dikhta hai. Hisaab aur balance me asli rakam hi judti hai.
+// Home par $6 (BEU) se chhota profit/loss rakam me nahi, "Breakeven" dikhta hai. Hisaab aur balance me asli rakam hi judti hai.
 // act = us din/hisse me trade ya entry hai (0 bhi Breakeven); warna 0 ko $0.00 hi dikhao
 const isSmall = (v, act) => (act || Math.round(v * 100) !== 0) && resultOf(v) === 'BE';
 const amtH = (v, sign, act) => isSmall(v, act) ? t('breakeven') : usd(v, sign);
