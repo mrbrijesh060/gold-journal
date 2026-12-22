@@ -219,6 +219,11 @@ $('#fab').onclick = () => {
   const c = $('#ckCard' + k.first); if(c){ $('#ckBody' + k.first).hidden = false; c.scrollIntoView({behavior: 'smooth', block: 'start'}); c.classList.add('flash'); setTimeout(() => c.classList.remove('flash'), 1400); }
 };
 
+// Home par $5 (BEU) se chhota profit/loss rakam me nahi, "Breakeven" dikhta hai. Hisaab aur balance me asli rakam hi judti hai.
+// act = us din/hisse me trade ya entry hai (0 bhi Breakeven); warna 0 ko $0.00 hi dikhao
+const isSmall = (v, act) => (act || Math.round(v * 100) !== 0) && resultOf(v) === 'BE';
+const amtH = (v, sign, act) => isSmall(v, act) ? t('breakeven') : usd(v, sign);
+const clsH = (v, act) => isSmall(v, act) ? 'gold' : cls(v);
 function group(list, key){
   const m = {};
   list.forEach(x => { const k = x[key] || '—'; const c = calc(x); (m[k] ||= {n:0,w:0,d:0,net:0}); m[k].n++; if(c.result==='WIN') m[k].w++; if(c.result!=='BE') m[k].d++; m[k].net += c.net; });
@@ -226,7 +231,7 @@ function group(list, key){
 }
 function groupTable(title, rows, showWR=true){
   if(!rows.length) return '';
-  return `<div class="card"><h3>${title}</h3><table><tr><th></th><th>${t('th_trades')}</th>${showWR?`<th>${t('th_win')}</th>`:''}<th>${t('th_net')}</th></tr>${rows.map(([k,v])=>`<tr><td>${esc(k)}</td><td>${v.n}</td>${showWR?`<td>${v.d?pct(v.w/v.d):'–'}</td>`:''}<td class="${cls(v.net)}">${usd(v.net)}</td></tr>`).join('')}</table></div>`;
+  return `<div class="card"><h3>${title}</h3><table><tr><th></th><th>${t('th_trades')}</th>${showWR?`<th>${t('th_win')}</th>`:''}<th>${t('th_net')}</th></tr>${rows.map(([k,v])=>`<tr><td>${esc(k)}</td><td>${v.n}</td>${showWR?`<td>${v.d?pct(v.w/v.d):'–'}</td>`:''}<td class="${clsH(v.net,true)}">${amtH(v.net,false,true)}</td></tr>`).join('')}</table></div>`;
 }
 const stat = (k, v, c='') => `<div class="stat"><div class="k">${k}</div><div class="v ${c}">${v}</div></div>`;
 
@@ -264,8 +269,8 @@ home(){
     if(act && td.net <= -L.daily) alert += `<div class="alert bad">${t('alert_loss', esc(A.name), usd(L.daily))}</div>`;
     else if(td.n >= L.max) alert += `<div class="alert bad">${t('alert_max', esc(A.name), L.max)}</div>`;
     todayCards += S.sel === 'all'
-      ? `<div class="row"><div><b>${esc(A.name)}</b> <b class="gold" style="font-size:13px">${usd(A.balance)}</b><div class="small">${t('acc_row', td.n, L.max, left)}</div><div class="bar" style="width:140px">${bar}</div></div><b class="${cls(td.net)}">${usd(td.net,true)}</b></div>`
-      : `<div class="big ${cls(td.net)}">${usd(td.net,true)}</div>
+      ? `<div class="row"><div><b>${esc(A.name)}</b> <b class="gold" style="font-size:13px">${usd(A.balance)}</b><div class="small">${t('acc_row', td.n, L.max, left)}</div><div class="bar" style="width:140px">${bar}</div></div><b class="${clsH(td.net,act)}">${amtH(td.net,true,act)}</b></div>`
+      : `<div class="big ${clsH(td.net,act)}">${amtH(td.net,true,act)}</div>
     <div class="grid" style="margin-top:10px">
       ${stat(t('trades_today'), `${td.n} / ${L.max}`)}
       <div class="stat"><div class="k">${t('loss_left')}</div><div class="v">${left}</div><div class="bar">${bar}</div></div>
@@ -281,33 +286,33 @@ home(){
   ${checkCard(0)}
   ${trendCard()}
   ${checkCard(1)}
-  <div class="card"><h3>${t('today')} — ${fmtDate(today())}${S.sel==='all'?` · <span class="${cls(tdAll.net)}">${usd(tdAll.net,true)}</span>`:''}</h3>${todayCards}</div>
+  <div class="card"><h3>${t('today')} — ${fmtDate(today())}${S.sel==='all'?` · <span class="${clsH(tdAll.net)}">${amtH(tdAll.net,true)}</span>`:''}</h3>${todayCards}</div>
   ${n ? `
   <div class="card"><h3>${t('overall')}</h3>
-    <div class="big ${cls(net)}">${usd(net,true)}</div><div class="small">${t('net_after', n)}</div>
+    <div class="big ${clsH(net,true)}">${amtH(net,true,true)}</div><div class="small">${t('net_after', n)}</div>
     <div class="grid" style="margin-top:12px">
       ${stat(t('win_rate'), wins.length+loss.length ? pct(wins.length/(wins.length+loss.length)) : '–')}
       ${stat(t('breakeven'), n-wins.length-loss.length)}
       ${stat(t('pf'), gl ? (gw/Math.abs(gl)).toFixed(2) : '–')}
       ${stat(t('avg_win'), wins.length?usd(gw/wins.length):'–', 'pos')}
       ${stat(t('avg_loss'), loss.length?usd(gl/loss.length):'–', 'neg')}
-      ${stat(t('expectancy'), usd(net/n), cls(net))}
+      ${stat(t('expectancy'), wins.length+loss.length ? usd(net/n) : '–', wins.length+loss.length ? cls(net) : '')}
       ${Rs.length ? stat(t('avg_r'), (Rs.reduce((a,b)=>a+b,0)/Rs.length).toFixed(2)+'R') : ''}
-      ${stat(t('big_win'), usd(Math.max(...cs.map(x=>x.net))), 'pos')}
-      ${stat(t('big_loss'), usd(Math.min(...cs.map(x=>x.net))), 'neg')}
+      ${stat(t('big_win'), wins.length ? usd(Math.max(...wins.map(x=>x.net))) : '–', 'pos')}
+      ${stat(t('big_loss'), loss.length ? usd(Math.min(...loss.map(x=>x.net))) : '–', 'neg')}
     </div>
   </div>
   <div class="card"><h3>${t('equity')}</h3><canvas id="eq"></canvas></div>
   <div class="card"><h3>${t('discipline')}</h3>
     <div class="row"><span>${t('rules_followed')}</span><b>${rulesKnown.length?pct(rulesYes.length/rulesKnown.length):'–'}</b></div>
-    <div class="row"><span>${t('pnl_rules_yes')}</span><b class="${cls(pnlYes)}">${usd(pnlYes)}</b></div>
-    <div class="row"><span>${t('pnl_rules_no')}</span><b class="${cls(pnlNo)}">${usd(pnlNo)}</b></div>
+    <div class="row"><span>${t('pnl_rules_yes')}</span><b class="${clsH(pnlYes)}">${amtH(pnlYes)}</b></div>
+    <div class="row"><span>${t('pnl_rules_no')}</span><b class="${clsH(pnlNo)}">${amtH(pnlNo)}</b></div>
   </div>
   ${S.sel==='all' ? groupTable(t('by_acc'), group(c.map(x=>({...x, accName: acc(x.acc).name})),'accName')) : ''}
   ${groupTable(t('by_setup'), group(c,'setup'))}
   ${groupTable(t('by_session'), group(c,'session'))}
   ${groupTable(t('by_mistake'), group(c.filter(x=>x.mistake && x.mistake!=='None'),'mistake'), false)}
-  ${mrows.length?`<div class="card"><h3>${t('monthly')}</h3>${mrows.map(([k,v])=>{const [y,m]=k.split('-');return `<div class="row"><span>${new Date(y,m-1,1).toLocaleDateString(t('locale'),{month:'long',year:'numeric'})}</span><b class="${cls(v)}">${usd(v,true)}</b></div>`}).join('')}</div>`:''}
+  ${mrows.length?`<div class="card"><h3>${t('monthly')}</h3>${mrows.map(([k,v])=>{const [y,m]=k.split('-');return `<div class="row"><span>${new Date(y,m-1,1).toLocaleDateString(t('locale'),{month:'long',year:'numeric'})}</span><b class="${clsH(v,true)}">${amtH(v,true,true)}</b></div>`}).join('')}</div>`:''}
   ` : `<div class="card empty">${t('empty_home')}</div>`}`;
   if(n) drawEq(c);
 },
