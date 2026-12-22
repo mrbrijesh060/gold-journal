@@ -66,6 +66,7 @@ en: {
   tf_pull: 'Bigger timeframes are {0} but 1H/15m are {1} — looks like a pullback. Wait for 1H/15m to turn {0} again.',
   tf_mixed_note: 'Bullish and bearish are equal — no clear trend.', tf_missing: 'Not marked yet: {0}',
   tf_weights: 'Bigger timeframes count more: 1W ×5, 1D ×4, 4H ×3, 1H ×2, 15m ×1.', tf_updated: 'Updated {0}', tf_reset: 'Clear all',
+  tf_old: 'These marks are from an earlier day. Check them again for today.',
   locale: 'en-IN'
 },
 hi: {
@@ -133,6 +134,7 @@ hi: {
   tf_pull: 'बड़े टाइमफ्रेम {0} हैं पर 1H/15m {1} — यह पुलबैक लगता है। 1H/15m के फिर से {0} होने का इंतज़ार करें।',
   tf_mixed_note: 'बुलिश और बेयरिश बराबर हैं — कोई साफ़ ट्रेंड नहीं।', tf_missing: 'अभी नहीं चुने: {0}',
   tf_weights: 'बड़े टाइमफ्रेम का वज़न ज़्यादा: 1W ×5, 1D ×4, 4H ×3, 1H ×2, 15m ×1।', tf_updated: 'अपडेट: {0}', tf_reset: 'सब हटाएँ',
+  tf_old: 'ये निशान पुराने दिन के हैं। आज के लिए दोबारा जाँचें।',
   locale: 'hi-IN'
 }
 };

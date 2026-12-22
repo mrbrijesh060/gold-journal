@@ -117,6 +117,7 @@ function checkCard(gi){
   const msg = gi === 0 ? (k.ok ? t('pre_ready') : t('pre_lock')) : (!k.ok ? t('check_lock') : groupState(0).ok ? t('check_ready') : t('pre_first'));
   return `<div class="card ckcard ${k.ok ? 'ok' : ''}" id="ckCard${gi}">
     <button type="button" class="ckhead" data-g="${gi}"><span class="ckt">${gi === 0 ? '①' : '②'} ${h}</span><span class="ckcount">${k.n}/${k.total}${k.ok ? ' ✓' : ''} ▾</span></button>
+    ${gi === 0 ? `<div class="cdate">📅 ${fmtDate(today())}</div>` : ''}
     <div class="bar"><i style="width:${k.total ? k.n / k.total * 100 : 100}%"></i></div>
     <div class="small ${k.ok && (gi === 0 || groupState(0).ok) ? 'pos' : ''}" style="margin-top:8px">${msg}</div>
     <div id="ckBody${gi}" ${open ? '' : 'hidden'}>${items.map((it, i) => { const id = gi + '-' + i;
@@ -156,7 +157,11 @@ function trendCard(){
       ${T.missing.length ? `<div class="small" style="margin-top:6px">${t('tf_missing', T.missing.join(', '))}</div>` : ''}</div>`;
   }
   const at = S.tf && S.tf.at ? t('tf_updated', new Date(S.tf.at).toLocaleString(t('locale'), {weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'})) : '';
-  return `<div class="card" id="tfCard"><h3>📊 ${t('tf_title')}</h3><div class="small" style="margin:-4px 0 6px">${t('tf_hint')}</div>${rows}${res}
+  // Tareekh = jis din tick kiya tha; kuch tick na ho to aaj
+  const dt = T.marked && S.tf.at ? new Date(S.tf.at) : new Date(), p2 = n => String(n).padStart(2, '0');
+  const day = `${dt.getFullYear()}-${p2(dt.getMonth() + 1)}-${p2(dt.getDate())}`, old = T.marked && day !== today();
+  return `<div class="card" id="tfCard"><h3 style="margin-bottom:4px">📊 ${t('tf_title')}</h3><div class="cdate">📅 ${fmtDate(day)}</div>
+    ${old ? `<div class="tfold">⚠️ ${t('tf_old')}</div>` : ''}<div class="small" style="margin:0 0 6px">${t('tf_hint')}</div>${rows}${res}
     <div class="small" style="margin-top:10px">${t('tf_weights')}</div>
     <div class="tffoot"><span class="small">${at}</span>${T.marked ? `<button type="button" class="tfclear" id="tfClear">${t('tf_reset')}</button>` : ''}</div></div>`;
 }
