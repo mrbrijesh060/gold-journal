@@ -1,5 +1,5 @@
 // Offline cache. App update karne ke baad VERSION badhaiye (v2, v3...) taaki phone naya code le.
-const VERSION = 'gold-journal-v19';
+const VERSION = 'gold-journal-v20';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'i18n.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'logo-96.png'];
 // cache: 'reload' / 'no-cache' = browser ki purani (HTTP cache) copy nahi, server se taaza file lo.
 // Warna GitHub ki 10 minute wali caching ki wajah se update ke baad purani-nayi files mix ho sakti hain.

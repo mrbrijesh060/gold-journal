@@ -14,7 +14,7 @@ const DEF = {
   lang: '', accounts: [], sel: 'all', calcPref: {tab: 'size', sl: 'pips', risk: 'amt', pm: 'pips', dir: 'BUY', more: false},
   trades: [], days: [], checks: {date: '', done: []}, tf: {v: {}, at: 0}, hist: {}
 };
-const ACC_DEF = {balance: 1000, riskPct: 1, dailyLossPct: 3, maxTrades: 3, contract: 100};
+const ACC_DEF = {balance: 1000, riskPct: 1, dailyLossPct: 3, maxTrades: 3, contract: 100, commMode: 'in'};
 const TEXT_LISTS = ['checkPre', 'checkEntry', 'rules'];
 const LIST_EDIT = ['setups','sessions','emotions','mistakes','bias','checkPre','checkEntry','rules'];
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -94,8 +94,10 @@ const fmtDate = d => { if(!d) return ''; const [y,m,dd] = d.split('-'); return n
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
 function toast(x){ const e = $('#toast'); e.textContent = x; e.classList.add('show'); setTimeout(()=>e.classList.remove('show'), 1800); }
 
+// Commission: 'in' = broker ke profit/loss me pehle se shamil (dobara mat kaato, default), 'add' = alag se katta hai
+const commIn = id => acc(id).commMode !== 'add';
 function calc(tr){
-  const cs = acc(tr.acc).contract, e = num(tr.entry), sl = num(tr.sl), tp = num(tr.tp), lots = num(tr.lots), x = num(tr.exit), c = num(tr.comm) || 0;
+  const cs = acc(tr.acc).contract, e = num(tr.entry), sl = num(tr.sl), tp = num(tr.tp), lots = num(tr.lots), x = num(tr.exit), c = commIn(tr.acc) ? 0 : num(tr.comm) || 0;
   const r = {};
   r.risk = (e!=null && sl!=null && lots!=null) ? Math.abs(e-sl)*lots*cs : null;
   r.rr = (e!=null && sl!=null && tp!=null && e!==sl) ? Math.abs(tp-e)/Math.abs(e-sl) : null;
@@ -452,6 +454,7 @@ more(){
       <label style="margin-top:0">${t('acc_name', i+1)}</label><input data-k="name" value="${esc(a.name)}">
       <div class="f2"><div><label>${t('bal_usd')}</label><input data-k="balance" inputmode="decimal" value="${a.balance}"></div><div><label>${t('risk_pct')}</label><input data-k="riskPct" inputmode="decimal" value="${a.riskPct}"></div></div>
       <div class="f3"><div><label>${t('daily_pct')}</label><input data-k="dailyLossPct" inputmode="decimal" value="${a.dailyLossPct}"></div><div><label>${t('max_trades')}</label><input data-k="maxTrades" inputmode="numeric" value="${a.maxTrades}"></div><div><label>${t('oz_lot')}</label><input data-k="contract" inputmode="decimal" value="${a.contract}"></div></div>
+      <label>${t('comm_mode')}</label><select data-k="commMode"><option value="in">${t('comm_in')}</option><option value="add" ${a.commMode === 'add' ? 'selected' : ''}>${t('comm_add')}</option></select>
       ${S.accounts.length>1?`<button class="btn danger" style="padding:9px;font-size:14px;margin-top:10px" data-delacc="${a.id}">${t('remove_acc')}</button>`:''}</div>`).join('')}
     <button class="btn ghost" id="addAcc">${t('add_acc')}</button>
     <label>${t('min_rr')}</label><input id="sQ" inputmode="decimal" value="${S.settings.minRR}">
@@ -473,7 +476,7 @@ more(){
   bindLang();
   $('#saveSet').onclick = () => {
     const out = []; let bad = false;
-    document.querySelectorAll('[data-acc]').forEach(box => { const o = {id: box.dataset.acc}; box.querySelectorAll('[data-k]').forEach(inp => { const k = inp.dataset.k; if(k==='name') o.name = inp.value.trim() || 'Account'; else { const v = num(inp.value); if(v==null || v<0 || (v===0 && k!=='balance')) bad = true; o[k] = v; } }); out.push(o); });
+    document.querySelectorAll('[data-acc]').forEach(box => { const o = {id: box.dataset.acc}; box.querySelectorAll('[data-k]').forEach(inp => { const k = inp.dataset.k; if(k==='name') o.name = inp.value.trim() || 'Account'; else if(k==='commMode') o.commMode = inp.value; else { const v = num(inp.value); if(v==null || v<0 || (v===0 && k!=='balance')) bad = true; o[k] = v; } }); out.push(o); });
     const rr = num($('#sQ').value), pp = num($('#sPP').value); if(bad || !rr || rr<=0 || !(pp > 0)) return toast(t('t_bad_num'));
     S.accounts = out; S.settings.minRR = rr; S.settings.pipsPerUsd = pp; save(); renderSwitch(); $('#sPPn').textContent = t('pips_usd_note', PPD(), pipUsd()); toast(t('t_acc_saved'));
   };
@@ -539,7 +542,7 @@ function tradeForm(tr){
       (c.risk>L.risk*1.05 ? `<div class="small neg" style="grid-column:1/-1">${t('risk_over', acc(n.acc).riskPct, usd(L.risk))}</div>` : '') +
       (c.rr!=null && c.rr < minRR ? `<div class="small neg" style="grid-column:1/-1">${t('rr_min', minRR)}</div>` : '') +
       (n.exit && c.open ? `<div class="small neg" style="grid-column:1/-1">${t('exit_price')}: ${t('t_bad_num')}</div>` : '') +
-      (c.gross != null ? `<div class="small" style="grid-column:1/-1">${n.dir}: ${num(n.entry)} → ${num(n.exit)} = ${r2(c.pips)} pips × ${num(n.lots)} ${t('lot')} = <b class="${cls(c.gross)}">${usd(c.gross, true)}</b>${num(n.comm) ? ` · ${t('comm_swap')}: ${usd(-num(n.comm), true)}` : ''}</div>` : ''); };
+      (c.gross != null ? `<div class="small" style="grid-column:1/-1">${n.dir}: ${num(n.entry)} → ${num(n.exit)} = ${r2(c.pips)} pips × ${num(n.lots)} ${t('lot')} = <b class="${cls(c.gross)}">${usd(c.gross, true)}</b>${num(n.comm) ? ` · ${commIn(n.acc) ? t('comm_incl', usd(Math.abs(num(n.comm)))) : t('comm_swap') + ': ' + usd(-num(n.comm), true)}` : ''}</div>` : ''); };
   bindSeg('tDir', prev); bindSeg('tRu'); $('#tA').onchange = prev;
   $('#tSt').onchange = () => { const o = $('#tSt').value === 'Other'; $('#tStOw').hidden = !o; if(o) $('#tStO').focus(); };
   ['tE','tS','tT','tL','tX','tC'].forEach(i => $('#'+i).oninput = prev); prev();
