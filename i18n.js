@@ -37,7 +37,7 @@ en: {
   exit_price: 'Exit Price', blank_open: '(blank = open)', comm_swap: 'Comm + Swap $', rules_q: 'Followed your rules?', emotion: 'Emotion', mistake: 'Mistake', notes: 'Notes / Lesson', save: 'Save', del_trade: 'Delete Trade',
   yes: 'YES', no: 'NO', buy: 'BUY', sell: 'SELL', risk: 'Risk', rr: 'R:R', net_pnl: 'Net P&L',
   risk_over: 'Risk is above this account\'s {0}% ({1})!', rr_min: 'R:R is below the minimum 1:{0}.',
-  t_need: 'Date, Entry and Lots are required', t_need_sl: 'Stop Loss is required — no trade without a stop loss!', t_trade_saved: 'Trade saved', c_del_trade: 'Delete this trade?', t_deleted: 'Deleted',
+  t_need: 'Date and Lots are required', t_need_sl: 'Stop Loss is required — no trade without a stop loss!', t_trade_saved: 'Trade saved', c_del_trade: 'Delete this trade?', t_deleted: 'Deleted',
   review_title: 'Daily Review', bias: 'Market Bias', this_day: 'This day', key_levels: 'Key Levels', plan: 'Today\'s Plan (before market)', mood_l: 'Mood today',
   good: 'What went well', bad: 'What went wrong', lesson: 'Today\'s Lesson', focus: 'Focus for tomorrow', del_review: 'Delete Review', t_date_req: 'Date is required', t_review_saved: 'Review saved', c_del_review: 'Delete this review?',
   risk_by: 'Risk by', r_amt: 'Amount $', r_pct: '% of balance', risk_amt_l: 'Risk amount ($)', risk_pct_l: 'Risk (% of balance)',
@@ -73,6 +73,7 @@ en: {
   total_bal: 'Total balance', pnl_title: 'Account profit / loss', pnl_note: 'Enter the day\'s result for each account. The account balance updates when you save. Leave it empty if you did not trade.',
   pnl_profit: 'Profit', pnl_loss: 'Loss', pnl_use: 'Use trades total: {0}', t_day_open: 'Opened the saved review for this date', c_del_pnl: 'Its profit / loss will also be taken out of the account balances.',
   comm_mode: 'Commission', comm_in: 'Already included in profit/loss', comm_add: 'Charged separately', comm_incl: 'commission {0} already included',
+  pl_which: 'Profit or loss?', amount: 'Amount', brokerage: 'Brokerage', final_pnl: 'Final PnL', t_need_pl: 'Select Profit or Loss',
   locale: 'en-IN'
 },
 hi: {
@@ -111,7 +112,7 @@ hi: {
   exit_price: 'एग्ज़िट प्राइस', blank_open: '(खाली = खुली)', comm_swap: 'कमीशन + स्वैप $', rules_q: 'नियम माने?', emotion: 'भावना', mistake: 'गलती', notes: 'नोट्स / सीख', save: 'सेव करें', del_trade: 'ट्रेड डिलीट करें',
   yes: 'हाँ', no: 'नहीं', buy: 'BUY', sell: 'SELL', risk: 'रिस्क', rr: 'R:R', net_pnl: 'नेट P&L',
   risk_over: 'रिस्क इस अकाउंट के {0}% ({1}) से ज़्यादा है!', rr_min: 'R:R न्यूनतम 1:{0} से कम है।',
-  t_need: 'तारीख, एंट्री और लॉट ज़रूरी हैं', t_need_sl: 'स्टॉप लॉस ज़रूरी है — बिना SL ट्रेड नहीं!', t_trade_saved: 'ट्रेड सेव हो गई', c_del_trade: 'यह ट्रेड डिलीट करें?', t_deleted: 'डिलीट हो गई',
+  t_need: 'तारीख और लॉट ज़रूरी हैं', t_need_sl: 'स्टॉप लॉस ज़रूरी है — बिना SL ट्रेड नहीं!', t_trade_saved: 'ट्रेड सेव हो गई', c_del_trade: 'यह ट्रेड डिलीट करें?', t_deleted: 'डिलीट हो गई',
   review_title: 'डेली रिव्यू', bias: 'मार्केट बायस', this_day: 'इस दिन', key_levels: 'की लेवल्स', plan: 'आज का प्लान (मार्केट से पहले)', mood_l: 'आज का मूड',
   good: 'क्या अच्छा हुआ', bad: 'क्या गलती हुई', lesson: 'आज की सीख', focus: 'कल का फ़ोकस', del_review: 'रिव्यू डिलीट करें', t_date_req: 'तारीख ज़रूरी है', t_review_saved: 'रिव्यू सेव हो गया', c_del_review: 'यह रिव्यू डिलीट करें?',
   risk_by: 'रिस्क किस हिसाब से', r_amt: 'राशि $', r_pct: 'बैलेंस का %', risk_amt_l: 'रिस्क राशि ($)', risk_pct_l: 'रिस्क (बैलेंस का %)',
@@ -147,6 +148,7 @@ hi: {
   total_bal: 'कुल बैलेंस', pnl_title: 'अकाउंट का प्रॉफ़िट / लॉस', pnl_note: 'हर अकाउंट का दिन का नतीजा भरें। सेव करते ही बैलेंस अपडेट हो जाएगा। ट्रेड नहीं किया तो खाली छोड़ें।',
   pnl_profit: 'प्रॉफ़िट', pnl_loss: 'लॉस', pnl_use: 'ट्रेड्स का जोड़ भरें: {0}', t_day_open: 'इस तारीख का सेव रिव्यू खोला गया', c_del_pnl: 'इसका प्रॉफ़िट / लॉस अकाउंट बैलेंस से भी हट जाएगा।',
   comm_mode: 'कमीशन', comm_in: 'प्रॉफिट/लॉस में पहले से शामिल', comm_add: 'अलग से कटता है', comm_incl: 'कमीशन {0} पहले से शामिल',
+  pl_which: 'प्रॉफ़िट या लॉस?', amount: 'रकम', brokerage: 'ब्रोकरेज', final_pnl: 'फ़ाइनल PnL', t_need_pl: 'प्रॉफ़िट या लॉस चुनें',
   locale: 'hi-IN'
 }
 };
