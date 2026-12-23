@@ -75,6 +75,7 @@ en: {
   comm_mode: 'Commission', comm_in: 'Already included in profit/loss', comm_add: 'Charged separately', comm_incl: 'commission {0} already included',
   pl_which: 'Profit or loss?', amount: 'Amount', brokerage: 'Brokerage', final_pnl: 'Final PnL', t_need_pl: 'Select Profit or Loss for this amount',
   breakeven: 'Breakeven', result_l: 'Result', be_limit: 'Breakeven if final PnL is under $ (all accounts)', be_note: 'Amount is optional here. If there was a small profit or loss (under {0}), choose which and enter it.', t_be_big: 'Breakeven amount must be under {0}. Choose Profit or Loss.',
+  d_auto: 'Everything here saves automatically.', d_saved: '✓ Saved automatically · {0}', d_oldbias: 'Earlier bias: {0}',
   locale: 'en-IN'
 },
 hi: {
@@ -151,6 +152,7 @@ hi: {
   comm_mode: 'कमीशन', comm_in: 'प्रॉफिट/लॉस में पहले से शामिल', comm_add: 'अलग से कटता है', comm_incl: 'कमीशन {0} पहले से शामिल',
   pl_which: 'प्रॉफ़िट या लॉस?', amount: 'रकम', brokerage: 'ब्रोकरेज', final_pnl: 'फ़ाइनल PnL', t_need_pl: 'प्रॉफ़िट या लॉस चुनें',
   breakeven: 'ब्रेकईवन', result_l: 'नतीजा', be_limit: 'फ़ाइनल PnL इतने $ से कम हो तो ब्रेकईवन (सभी अकाउंट)', be_note: 'यहाँ रकम ज़रूरी नहीं। छोटा प्रॉफ़िट या लॉस ({0} से कम) हुआ हो तो चुनकर भरें।', t_be_big: 'ब्रेकईवन की रकम {0} से कम होनी चाहिए। प्रॉफ़िट या लॉस चुनें।',
+  d_auto: 'यहाँ सब कुछ अपने आप सेव होता है।', d_saved: '✓ अपने आप सेव हो गया · {0}', d_oldbias: 'पहले का बायस: {0}',
   locale: 'hi-IN'
 }
 };

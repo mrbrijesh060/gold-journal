@@ -181,3 +181,5 @@ body.calcmode main{padding-bottom:calc(175px + env(safe-area-inset-bottom))}
 .sg{flex:none;min-width:98px;border-radius:10px;border:1px solid currentColor;font-weight:700;font-size:15px;padding:0 10px}
 .sg.pos{background:rgba(46,204,113,.15)}.sg.neg{background:rgba(255,92,92,.15)}
 .pnluse{background:none;border:0;color:var(--gold);font-size:13px;font-weight:600;padding:8px 0 0;text-decoration:underline}
+
+[hidden]{display:none!important}

@@ -16,7 +16,7 @@ const DEF = {
 };
 const ACC_DEF = {balance: 1000, riskPct: 1, dailyLossPct: 3, maxTrades: 3, contract: 100, commMode: 'in'};
 const TEXT_LISTS = ['checkPre', 'checkEntry', 'rules'];
-const LIST_EDIT = ['setups','sessions','emotions','mistakes','bias','checkPre','checkEntry','rules'];
+const LIST_EDIT = ['setups','sessions','emotions','mistakes','checkPre','checkEntry','rules'];
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 let S = load();
@@ -183,10 +183,18 @@ function trendCalc(vv){
   return {bull, bear, marked, dir: !marked ? '' : bull > bear ? 'bull' : bear > bull ? 'bear' : 'mixed',
     htf: Math.sign(score(['W1', 'D1', 'H4'])), ltf: Math.sign(score(['H1', 'M15'])), missing: TFS.filter(([k]) => !v[k]).map(([k]) => TF_SHORT[k])};
 }
-function trendCard(){
-  const v = (S.tf && S.tf.v) || {}, T = trendCalc(), word = s => t('tf_w_' + (s > 0 ? 'bull' : 'bear'));
-  const rows = TFS.map(([k]) => `<div class="tfrow"><span class="tfl">${t('tf_' + k)}</span><div class="tfseg">${['bull', 'bear'].map(d =>
+// Kisi tareekh ka trend: aaj ka S.tf (Home), purana History (S.hist) se. Home aur Daily review dono yahi padhte-likhte hain
+const tfDay = () => S.tf && S.tf.at ? dayOf(S.tf.at) : '';
+const tfOf = d => (d === today() ? (tfDay() === d ? S.tf.v : null) : ((S.hist || {})[d] || {}).tf) || {};
+function setTf(d, v){
+  if(d === today()) S.tf = {v, at: Date.now()};
+  else { if(tfDay() === d) S.tf.v = {...v}; if(Object.values(v).some(Boolean)) (S.hist[d] = S.hist[d] || {}).tf = v; else if(S.hist[d]) delete S.hist[d].tf; }
+  save();
+}
+const trendRows = v => TFS.map(([k]) => `<div class="tfrow"><span class="tfl">${t('tf_' + k)}</span><div class="tfseg">${['bull', 'bear'].map(d =>
     `<button type="button" data-tf="${k}" data-tfd="${d}" class="${d} ${v[k] === d ? 'on' : ''}">${d === 'bull' ? '▲' : '▼'} ${t('tf_' + d)}</button>`).join('')}</div></div>`).join('');
+function trendRes(v){
+  const T = trendCalc(v), word = s => t('tf_w_' + (s > 0 ? 'bull' : 'bear'));
   let res = `<div class="small" style="margin-top:12px">${t('tf_none')}</div>`;
   if(T.marked){
     const pb = Math.round(T.bull / (T.bull + T.bear) * 100);
@@ -200,6 +208,10 @@ function trendCard(){
       ${note ? `<div class="tfnote">${note}</div>` : ''}
       ${T.missing.length ? `<div class="small" style="margin-top:6px">${t('tf_missing', T.missing.join(', '))}</div>` : ''}</div>`;
   }
+  return res;
+}
+function trendCard(){
+  const v = (S.tf && S.tf.v) || {}, T = trendCalc(), rows = trendRows(v), res = trendRes(v);
   const at = S.tf && S.tf.at ? t('tf_updated', new Date(S.tf.at).toLocaleString(t('locale'), {weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'})) : '';
   // Tareekh = jis din tick kiya tha; kuch tick na ho to aaj
   const dt = T.marked && S.tf.at ? new Date(S.tf.at) : new Date(), p2 = n => String(n).padStart(2, '0');
@@ -433,7 +445,7 @@ calc(){
 review(){
   const days = [...S.days].sort((a,b)=>b.date.localeCompare(a.date));
   $('#view').innerHTML = `<button class="btn" id="newDay">${t('review_new')}</button><div style="height:12px"></div>` +
-    (days.length ? days.map(d => { const st = dayStats(d.date); st.net = dayNet(d.date); return `<div class="trade" data-d="${d.date}"><div style="flex:1;min-width:0"><b>${fmtDate(d.date)}</b>${d.mood ? ` <span class="mood-e">${moodEmoji(d.mood)}</span>` : ''}<div class="small" style="margin-top:3px">${esc(d.bias||'')} ${d.lesson?'· '+esc(d.lesson):''}</div></div><div style="text-align:right"><b class="${cls(st.net)}">${usd(st.net,true)}</b><div class="small">${st.n} ${t('th_trades')}</div></div></div>`; }).join('')
+    (days.length ? days.map(d => { const st = dayStats(d.date); st.net = dayNet(d.date); return `<div class="trade" data-d="${d.date}"><div style="flex:1;min-width:0"><b>${fmtDate(d.date)}</b>${d.mood ? ` <span class="mood-e">${moodEmoji(d.mood)}</span>` : ''}<div class="small" style="margin-top:3px">${dayTrend(d)} ${d.lesson?'· '+esc(d.lesson):''}</div></div><div style="text-align:right"><b class="${cls(st.net)}">${usd(st.net,true)}</b><div class="small">${st.n} ${t('th_trades')}</div></div></div>`; }).join('')
       : `<div class="empty">${t('review_empty')}</div>`);
   $('#newDay').onclick = () => dayForm(S.days.find(d=>d.date===today()) || {date: today()});
   document.querySelectorAll('[data-d]').forEach(e => e.onclick = () => dayForm(S.days.find(d=>d.date===e.dataset.d)));
@@ -527,8 +539,13 @@ function firstRunLang(){
 
 /* ---------- forms ---------- */
 function opts(list, val, blank=true){ return (blank?'<option value="">—</option>':'') + list.map(x=>`<option ${x===val?'selected':''}>${esc(x)}</option>`).join('') + (val && !list.includes(val) ? `<option selected>${esc(val)}</option>` : ''); }
-function openSheet(html){ $('#sheetBox').innerHTML = html; $('#sheet').classList.add('show'); $('#sheetBox').scrollTop = 0; }
-function closeSheet(){ $('#sheet').classList.remove('show'); }
+// Daily review khula ho to uska auto-save (band karte hi / app chhupte hi)
+let DAYF = null;
+const flushDay = () => { if(DAYF) DAYF(); };
+document.addEventListener('visibilitychange', () => { if(document.hidden) flushDay(); });
+window.addEventListener('pagehide', flushDay);
+function openSheet(html){ flushDay(); DAYF = null; $('#sheetBox').innerHTML = html; $('#sheet').classList.add('show'); $('#sheetBox').scrollTop = 0; }
+function closeSheet(){ const day = DAYF; if(day && day() === false) toast(t('t_bad_num')); DAYF = null; $('#sheet').classList.remove('show'); if(day){ VIEWS[cur](); } }
 $('#sheet').onclick = e => { if(e.target.id === 'sheet' && S.lang) closeSheet(); };
 function seg(id, vals, val, label = v => v){ return `<div class="seg" id="${id}">${vals.map(v=>`<button type="button" class="${v} ${v===val?'on':''}" data-v="${v}">${label(v)}</button>`).join('')}</div>`; }
 function segVal(id){ const b = document.querySelector(`#${id} button.on`); return b ? b.dataset.v : ''; }
@@ -587,12 +604,16 @@ function tradeForm(tr){
   if(!isNew) $('#tDel').onclick = () => { if(confirm(t('c_del_trade'))){ S.trades = S.trades.filter(x=>x.id!==tr.id); save(); closeSheet(); toast(t('t_deleted')); VIEWS[cur](); } };
 }
 
+// Review ki chhoti trend line: tick kiya trend, warna purana likha bias
+const dayTrend = d => { const T = trendCalc(tfOf(d.date)); return T.dir ? `${{bull: '📈', bear: '📉', mixed: '⚖️'}[T.dir]} ${t('tf_res_' + T.dir)}` : esc(d.bias || ''); };
 function dayForm(d){
-  const st = dayStats(d.date, S.trades), saved = S.days.find(x => x.date === d.date), oldP = (saved && saved.pnl) || {};
+  const saved = S.days.find(x => x.date === d.date); let key = d.date, oldP = (saved && saved.pnl) || {};
   openSheet(`<div class="top"><h2>${t('review_title')}</h2><button class="x" onclick="closeSheet()">✕</button></div>
-    <div class="f2"><div><label>${t('date')}</label><input type="date" id="dD" value="${d.date}"></div><div><label>${t('bias')}</label><select id="dB">${opts(S.lists.bias, d.bias)}</select></div></div>
-    <div class="small" style="margin-top:8px">${t('this_day')}: <b>${st.n}</b> ${t('th_trades')} · <b class="${cls(st.net)}">${usd(st.net,true)}</b></div>
-    <div class="pnlbox"><h4>💰 ${t('pnl_title')}</h4><div class="small">${t('pnl_note')}</div>
+    <div class="small" id="dSt">💾 ${t('d_auto')}</div>
+    <label>${t('date')}</label><input type="date" id="dD" value="${d.date}">
+    <div class="small" style="margin-top:8px" id="dHead"></div>
+    <div class="pnlbox"><h4>📊 ${t('bias')}</h4><div class="small" style="margin-bottom:4px">${t('tf_hint')}</div><div id="dTf"></div></div>
+    <div class="pnlbox" id="dPnl"><h4>💰 ${t('pnl_title')}</h4><div class="small">${t('pnl_note')}</div>
     ${S.accounts.map(a => { const v = oldP[a.id]; return `<div class="pnlrow" data-pa="${esc(a.id)}"><div class="pnlh"><b>${esc(a.name)}</b><span class="small pnlb"></span></div>
       <div class="pnli"><button type="button" class="sg ${v < 0 ? 'neg' : 'pos'}" data-sg="${v < 0 ? -1 : 1}"></button><input inputmode="decimal" placeholder="0.00" aria-label="${esc(a.name)} P&amp;L $" value="${v == null ? '' : Math.abs(v)}"></div><button type="button" class="pnluse" hidden></button></div>`; }).join('')}</div>
     <label>${t('key_levels')}</label><input id="dK" value="${esc(d.levels||'')}" placeholder="PDH / PDL / Asian H-L">
@@ -603,7 +624,8 @@ function dayForm(d){
     <label>${t('lesson')}</label><textarea id="dL">${esc(d.lesson||'')}</textarea>
     <label>${t('focus')}</label><textarea id="dF">${esc(d.focus||'')}</textarea>
     <button class="btn" id="dSave">${t('save')}</button>
-    ${S.days.some(x=>x.date===d.date)?`<button class="btn danger" id="dDel">${t('del_review')}</button>`:''}`);
+    <button class="btn danger" id="dDel" ${saved ? '' : 'hidden'}>${t('del_review')}</button>`);
+  const head = () => { const st = dayStats(key, S.trades); $('#dHead').innerHTML = `${t('this_day')}: <b>${st.n}</b> ${t('th_trades')} · <b class="${cls(st.net)}">${usd(st.net,true)}</b>`; }; head();
   document.querySelectorAll('#dM button').forEach(b => b.onclick = () => { const on = b.classList.contains('on'); document.querySelectorAll('#dM button').forEach(x => x.classList.remove('on')); if(!on) b.classList.add('on'); });
   // Har account: Profit/Loss button, rakam, naya balance
   const rows = [...document.querySelectorAll('.pnlrow')], raw = r => r.querySelector('input').value.replace(/[$,\s]/g, '');
@@ -613,24 +635,48 @@ function dayForm(d){
     const a = acc(r.dataset.pa), b = r.querySelector('.sg'), v = val(r), use = r.querySelector('.pnluse'), base = money(+a.balance - (oldP[a.id] || 0));
     b.textContent = +b.dataset.sg < 0 ? '− ' + t('pnl_loss') : '+ ' + t('pnl_profit');
     r.querySelector('.pnlb').innerHTML = v == null || isNaN(v) ? usd(base) : `${usd(base)} → <b class="gold">${usd(money(base + v))}</b>`;
-    const ts = dayStats($('#dD').value, S.trades.filter(x => x.acc === a.id && !calc(x).open)), m = money(ts.net);
+    const ts = dayStats(key, S.trades.filter(x => x.acc === a.id && !calc(x).open)), m = money(ts.net);
     use.hidden = !ts.n || v === m; use.textContent = t('pnl_use', usd(m, true));
     use.onclick = () => { sign(r, m < 0 ? -1 : 1); r.querySelector('input').value = Math.abs(m); paint(r); };
   };
   rows.forEach(r => { paint(r); r.querySelector('input').oninput = e => { if(/^\s*-/.test(e.target.value)){ sign(r, -1); e.target.value = e.target.value.replace(/^\s*-/, ''); } paint(r); };
     r.querySelector('.sg').onclick = e => { sign(r, -e.currentTarget.dataset.sg); paint(r); }; });
-  // Jis tareekh ka review pehle se hai, use kholo (upar se likh kar mitao mat)
-  $('#dD').onchange = e => { const v = e.target.value, ex = v !== d.date && S.days.find(x => x.date === v); if(ex){ toast(t('t_day_open')); dayForm(ex); } else rows.forEach(paint); };
-  $('#dSave').onclick = () => {
-    const pnl = {}; let bad = false; rows.forEach(r => { const v = val(r); if(v == null) return; if(isNaN(v)) bad = true; else pnl[r.dataset.pa] = v; });
-    if(bad) return toast(t('t_bad_num'));
-    const n = {pnl, date: $('#dD').value, bias: $('#dB').value, levels: $('#dK').value, plan: $('#dP').value, mood: $('#dM button.on') ? $('#dM button.on').dataset.m : '', good: $('#dG').value, bad: $('#dW').value, lesson: $('#dL').value, focus: $('#dF').value};
-    if(!n.date) return toast(t('t_date_req'));
+  // Trend: usi tareekh ka (aaj ka = Home wala hi)
+  const paintTf = () => { const v = tfOf(key), T = trendCalc(v); $('#dTf').innerHTML = trendRows(v) + trendRes(v) + (T.marked ? `<div class="tffoot"><span></span><button type="button" class="tfclear" id="dTfC">${t('tf_reset')}</button></div>` : d.bias ? `<div class="small" style="margin-top:6px">${t('d_oldbias', esc(d.bias))}</div>` : ''); };
+  $('#dTf').onclick = e => { const b = e.target.closest('[data-tf]'); if(!b && !e.target.closest('#dTfC')) return;
+    const v = b ? {...tfOf(key)} : {}; if(b) v[b.dataset.tf] = v[b.dataset.tf] === b.dataset.tfd ? '' : b.dataset.tfd;
+    setTf(key, v); paintTf(); touch(); };
+  paintTf();
+  // Auto-save: har badlav thodi der me save; form band ho, app chhupe ya tareekh badle to turant. Balance me sirf farak judta hai, isliye baar-baar save se double nahi hota
+  let dirty = false, timer = 0;
+  const collect = () => {
+    const pnl = {}; let bad = false; rows.forEach(r => { const id = r.dataset.pa, v = val(r); if(v == null) return; if(isNaN(v)){ bad = true; if(oldP[id] != null) pnl[id] = oldP[id]; } else pnl[id] = v; });
     Object.keys(oldP).forEach(id => { if(!S.accounts.some(a => a.id === id)) pnl[id] = oldP[id]; });
-    applyPnl(oldP, pnl);
-    S.days = S.days.filter(x => x.date !== d.date && x.date !== n.date); S.days.push(n); save(); closeSheet(); toast(t('t_review_saved')); VIEWS[cur]();
+    return {bad, n: {...(S.days.find(x => x.date === key) || {}), pnl, date: key, bias: d.bias || '', levels: $('#dK').value, plan: $('#dP').value, mood: $('#dM button.on') ? $('#dM button.on').dataset.m : '', good: $('#dG').value, bad: $('#dW').value, lesson: $('#dL').value, focus: $('#dF').value}};
   };
-  const del = $('#dDel'); if(del) del.onclick = () => { if(confirm(t('c_del_review') + (Object.values(oldP).some(Boolean) ? ' ' + t('c_del_pnl') : ''))){ applyPnl(oldP, {}); S.days = S.days.filter(x=>x.date!==d.date); save(); closeSheet(); VIEWS[cur](); } };
+  const persist = () => {
+    clearTimeout(timer); if(!dirty) return true;
+    const {bad, n} = collect(); applyPnl(oldP, n.pnl); oldP = n.pnl;
+    S.days = S.days.filter(x => x.date !== key); S.days.push(n); save(); dirty = bad; rows.forEach(paint);
+    const st = $('#dSt'); st.className = 'small ' + (bad ? 'neg' : 'pos'); st.textContent = bad ? t('t_bad_num') : t('d_saved', new Date().toLocaleTimeString(t('locale'), {hour: '2-digit', minute: '2-digit'}));
+    $('#dDel').hidden = false; return !bad;
+  };
+  const touch = () => { dirty = true; clearTimeout(timer); timer = setTimeout(persist, 500); };
+  DAYF = persist;
+  ['dK','dP','dG','dW','dL','dF'].forEach(id => $('#' + id).addEventListener('input', touch));
+  $('#dPnl').addEventListener('input', touch);
+  $('#dPnl').addEventListener('click', e => { if(e.target.closest('button')) touch(); });
+  $('#dM').addEventListener('click', e => { if(e.target.closest('button')) touch(); });
+  // Tareekh badli: us din ka review ho to wahi kholo; pehle se bana review apni jagah rahe; abhi shuru kiya hua review nayi tareekh par jaye
+  $('#dD').onchange = e => {
+    const v = e.target.value; if(!v){ e.target.value = key; return; } if(v === key) return;
+    persist(); const ex = S.days.find(x => x.date === v);
+    if(ex || saved){ if(ex) toast(t('t_day_open')); DAYF = null; return dayForm(ex || {date: v}); }
+    const cur0 = S.days.find(x => x.date === key); S.days = S.days.filter(x => x.date !== key); key = v;
+    if(cur0){ S.days.push({...cur0, date: v}); save(); } head(); paintTf(); rows.forEach(paint);
+  };
+  $('#dSave').onclick = () => { if(!persist()) return toast(t('t_bad_num')); if(!S.days.some(x => x.date === key)){ dirty = true; persist(); } closeSheet(); toast(t('t_review_saved')); };
+  $('#dDel').onclick = () => { if(confirm(t('c_del_review') + (Object.values(oldP).some(Boolean) ? ' ' + t('c_del_pnl') : ''))){ clearTimeout(timer); dirty = false; applyPnl(oldP, {}); S.days = S.days.filter(x => x.date !== key); save(); closeSheet(); } };
 }
 
 /* ---------- utils ---------- */
